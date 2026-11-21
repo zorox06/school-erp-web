@@ -1,0 +1,34 @@
+name: Web checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Check access to mobile migrations
+        id: mobile
+        env:
+          MOBILE_TOKEN: ${{ secrets.MOBILE_REPO_READ_TOKEN }}
+        run: if [ -n "$MOBILE_TOKEN" ]; then echo "available=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.mobile.outputs.available == 'yes'
+        with:
+          repository: zorox06/school-erp
+          ref: dfafc9e710a5ab98401b398bee29a0476e893de2
+          token: ${{ secrets.MOBILE_REPO_READ_TOKEN }}
+          path: .mobile-contract
+          persist-credentials: false
+          sparse-checkout: supabase/migrations
+      - run: npm test
+        env:
+          SCHOOL_ERP_MIGRATIONS: ${{ steps.mobile.outputs.available == 'yes' && format('{0}/.mobile-contract/supabase/migrations', github.workspace) || '' }}
