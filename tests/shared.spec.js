@@ -17,7 +17,7 @@ const test = base.extend({
       classId = id(5);
     try {
       await sql.exec(
-        `create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth,public to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,metadata jsonb);alter table storage.objects enable row level security;grant usage on schema storage to anon,authenticated,service_role;grant select,insert on storage.objects to authenticated;`,
+        `create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,last_sign_in_at timestamptz);create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;grant usage on schema auth,public to anon,authenticated,service_role;grant execute on function auth.uid() to anon,authenticated,service_role;create schema storage;create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,metadata jsonb);alter table storage.objects enable row level security;grant usage on schema storage to anon,authenticated,service_role;grant select,insert on storage.objects to authenticated;`,
       );
       for (const file of (await readdir(migrations))
         .filter((f) => f.endsWith(".sql"))
@@ -105,6 +105,11 @@ const test = base.extend({
           ["p_school", "p_name", "p_class", "p_roll"],
         ],
 
+        erp_platform_overview: ["select erp_platform_overview() value", []],
+        erp_platform_school: [
+          "select erp_platform_school($1) value",
+          ["p_school"],
+        ],
         erp_web_entry: ["select erp_web_entry() value", []],
         erp_school_context: [
           "select erp_school_context($1) value",
@@ -216,6 +221,29 @@ test("owner registers a school, enrols a student and controls principal access",
   test.setTimeout(90000);
   const { connect, owner, invited } = tenant;
   await connect(page, owner);
+  await page.setViewportSize({ width: 390, height: 850 });
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(
+    page.getByText("Sign-in accounts", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Homework", exact: true }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page
+    .getByRole("navigation", { name: "Platform operations" })
+    .getByRole("button", { name: "Issues", exact: true })
+    .click();
+  await expect(page.getByText("No active principal")).toBeVisible();
+  await page.getByRole("button", { name: "System", exact: true }).click();
+  await expect(page.getByText("Responding", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Schools", exact: true }).click();
+  await page.getByRole("button", { name: "Register a school" }).click();
+
   await page.getByLabel("School name").fill("New Valley School");
   await page
     .getByRole("button", { name: "Create school", exact: true })

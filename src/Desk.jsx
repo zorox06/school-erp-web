@@ -3,7 +3,6 @@ import React, { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
   Users,
-  KeyRound,
   NotebookPen,
   LibraryBig,
   CalendarDays,
@@ -29,12 +28,10 @@ import { Brand } from "./Brand";
 import { workspace, rpc, readable } from "./backend";
 import { Modal, Editor, Files } from "./Actions";
 import { SchoolDirectory } from "./SchoolDirectory";
-import SchoolAccess from "./SchoolAccess";
 import Campus from "./Campus";
 import { Leadership } from "./Leadership";
 const pages = {
   directory: ["Classes & students", Users],
-  access: ["Member access", KeyRound],
   overview: ["Overview", LayoutDashboard],
   leadership: ["School overview", School],
   timetable: ["Timetable", CalendarDays],
@@ -259,7 +256,6 @@ function Board({
         </button>
         <nav aria-label="Workspace">
           {Object.keys(pages)
-            .filter((p) => p !== "access" || ctx.platform_owner)
             .filter((p) => p !== "directory" || staff)
             .filter(
               (p) =>
@@ -350,8 +346,6 @@ function Board({
                 ctx={ctx}
                 onRefresh={reloadContext}
               />
-            ) : page === "access" ? (
-              <SchoolAccess refreshVersion={refresh} ctx={ctx} />
             ) : page === "overview" ? (
               <>
                 <section className="dayHero">

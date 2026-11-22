@@ -21,7 +21,7 @@ Browser sessions are scoped to the tab. The PKCE password-recovery verifier is s
 
 ## Open the first school
 
-1. Apply the Flutter repository's migrations through `202611220001_school_access.sql` to the shared database in order. Existing schools receive IDs automatically. Existing school-level admins keep their current school scope.
+1. Apply the Flutter repository's migrations through `20261122083527_platform_operations.sql` to the shared database in order. Existing schools receive IDs automatically. Existing school-level admins keep their current school scope.
 2. Enable email/password signup and email confirmation in Supabase Auth. Configure a delivery provider and allow the website origin for confirmation and its recovery URL for password resets. Create and confirm your own account. In the Supabase dashboard, verify its user UUID and email.
 3. From a trusted database operator session, run the following once with your verified UUID. Check that it returns your UUID. This account can administer every school.
 
@@ -33,13 +33,15 @@ Browser sessions are scoped to the tab. The PKCE password-recovery verifier is s
    returning user_id;
    ```
 
-4. Sign in and use **Register a school**. Each school gets its own ID, such as `SCH-100001`. In **Classes & students**, open **Manage class register** to create classes and enrol students.
+4. Sign in through **Platform admin**, then open **Schools** and select **Register a school**. Each school gets its own ID, such as `SCH-100001`. In its setup page, open **Classes & students** to create classes and enrol students.
 5. Open **Member access**, enter a person's email and choose Principal, Teacher or Family. Privately give that person the website address, school ID and one-time activation key. The key expires after seven days. Issuing a new key for the same email and school invalidates the previous one.
 6. The recipient creates and confirms a personal account or signs into an existing one. From the school picker, choose **Use an invitation**, enter the school ID, key and name, then activate. A person who already has a school can reach the picker using **Switch school**.
 7. In **Member access**, use **Assign classes** for each teacher and **Link children** for each family. Principals immediately have access to their school's classes and student register. Teachers can teach several classes and can be designated class teacher for individual classes. A class teacher can open a student's family contacts, marks, attendance, leave history and fees. A family can switch between its linked children.
 8. Use **Revoke access** or **Restore access** on a member, or **Cancel invitation** before activation. Revocation applies to subsequent authorized requests for that school. Restore reactivates the same membership and its current assignments. Previously downloaded files remain on the recipient's device. Changing a person's role requires revoking the previous role and issuing a new invitation.
 
-The website lets a person select among all their active schools. The existing mobile app shares accounts, memberships and records and opens its default active school. Invitations and school administration are web workflows.
+Platform Admin opens an operations console. **Overview** shows Auth accounts, active school users and access events. **Issues** flags onboarding gaps and push queue failures. **System** shows the latest API check and queue counts. Each school has its own setup page for invitations, access and enrolment.
+
+School members can choose among their active schools. The mobile app shares accounts, memberships and records and opens its default active school. Invitations and school administration are web workflows.
 
 ## Workflows
 

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import config from "./backend.public.json";
 const url = import.meta.env.VITE_SUPABASE_URL || config.url;
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || config.key;
+export const backendOrigin = new URL(url).origin;
 if (!key.startsWith("sb_publishable_") || new URL(url).protocol !== "https:")
   throw Error("Invalid public school configuration");
 export const db = createClient(url, key, {

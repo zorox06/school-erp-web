@@ -58,7 +58,10 @@ test("unconfirmed owner can request a fresh confirmation email", async ({
 test("account membership gates all school requests", async ({ page }) => {
   const calls = [];
   await page.route("**/rest/v1/rpc/*", (r) => {
-    calls.push(r.request().url().split("/").pop());
+    const name = r.request().url().split("/").pop();
+    calls.push(name);
+    if (name === "erp_platform_overview")
+      return r.fulfill({ status: 403, json: { code: "42501" } });
     return r.fulfill({ json: { owner: false, schools: [] } });
   });
   await session(page);

@@ -103,7 +103,7 @@ function Assignment({ ctx, member, data, done }) {
     </>
   );
 }
-export default function SchoolAccess({ ctx, refreshVersion }) {
+export default function SchoolAccess({ ctx, refreshVersion, onChanged }) {
   const [data, setData] = useState(null),
     [rev, setRevision] = useState(0),
     [result, setResult] = useState(null),
@@ -115,6 +115,7 @@ export default function SchoolAccess({ ctx, refreshVersion }) {
     setMember(null);
     setChange(null);
     setRevision((x) => x + 1);
+    onChanged?.();
   };
   useEffect(() => {
     const ctrl = new AbortController();

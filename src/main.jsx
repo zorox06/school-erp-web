@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { SchoolPortal } from "./SchoolPortal";
@@ -6,6 +6,7 @@ import Campus from "./Campus";
 import { db } from "./backend";
 import "./style.css";
 import { Brand } from "./Brand";
+const PlatformConsole = lazy(() => import("./PlatformConsole"));
 function Welcome({ recovery, finish, selectCode, admin = false }) {
   const [show, setShow] = useState(false),
     [mode, setMode] = useState(recovery ? "update" : "login"),
@@ -288,8 +289,19 @@ function App() {
       />
     );
   if (user)
-    return (
-      <SchoolPortal key={user} loginCode={code} admin={admin} exit={logout} />
+    return admin ? (
+      <Suspense
+        fallback={
+          <main className="gate">
+            <Brand />
+            <p role="status">Opening Platform Admin…</p>
+          </main>
+        }
+      >
+        <PlatformConsole key={user} exit={logout} />
+      </Suspense>
+    ) : (
+      <SchoolPortal key={user} loginCode={code} exit={logout} />
     );
   return <Welcome admin={admin} selectCode={setCode} />;
 }

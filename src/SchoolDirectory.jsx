@@ -143,6 +143,7 @@ export function SchoolDirectory({ ctx, onRefresh, refresh }) {
             after={() => {
               setCursor(null);
               setRevision((x) => x + 1);
+              onRefresh?.();
             }}
           >
             <Input label="Student name" name="name" maxLength={160} />

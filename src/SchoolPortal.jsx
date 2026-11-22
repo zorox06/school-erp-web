@@ -25,7 +25,7 @@ function Join({ after, code = "" }) {
     </Form>
   );
 }
-export function SchoolPortal({ exit, loginCode = "", admin = false }) {
+export function SchoolPortal({ exit, loginCode = "" }) {
   const [directory, setDirectory] = useState(null),
     [selection, setSelection] = useState(null),
     [ctx, setContext] = useState(null),
@@ -40,11 +40,15 @@ export function SchoolPortal({ exit, loginCode = "", admin = false }) {
     rpc("erp_web_entry", {}, abort.signal)
       .then((data) => {
         if (abort.signal.aborted) return;
+        if (data.owner) {
+          location.replace("/?admin=1");
+          return;
+        }
         setDirectory(data);
-        if (!picker && !admin) {
+        if (!picker) {
           const match = loginCode
             ? data.schools.find((s) => s.code === loginCode)
-            : !data.owner && data.schools.length === 1
+            : data.schools.length === 1
               ? data.schools[0]
               : null;
           if (match) setSelection(match.id);
@@ -59,7 +63,7 @@ export function SchoolPortal({ exit, loginCode = "", admin = false }) {
         }
       });
     return () => abort.abort();
-  }, [rev, picker, loginCode, admin]);
+  }, [rev, picker, loginCode]);
   useEffect(() => {
     if (!selection) {
       setContext(null);
@@ -86,25 +90,6 @@ export function SchoolPortal({ exit, loginCode = "", admin = false }) {
     setFilter("");
     setRevision((x) => x + 1);
   }
-  if (admin && directory && !directory.owner)
-    return (
-      <main className="school-portal">
-        <header className="entryHead">
-          <Brand />
-          <button onClick={exit}>Sign out</button>
-        </header>
-        <section className="portal-intro">
-          <h1>Platform owner access required</h1>
-          <p>
-            This account has no platform owner access. Sign out to use your
-            owner account, or open your school workspace.
-          </p>
-          <a className="portal-link" href="/">
-            Open school workspace
-          </a>
-        </section>
-      </main>
-    );
   if (ctx && ctx.school_id === selection)
     return (
       <Desk
@@ -129,18 +114,14 @@ export function SchoolPortal({ exit, loginCode = "", admin = false }) {
       <section className="portal-intro">
         <School />
         <h1>
-          {directory?.owner
-            ? "School administration"
-            : !directory
-              ? "Opening your workspace…"
-              : directory.schools.length
-                ? "Your schools"
-                : "Waiting for school access"}
+          {!directory
+            ? "Opening your workspace…"
+            : directory.schools.length
+              ? "Your schools"
+              : "Waiting for school access"}
         </h1>
         <p>
-          {directory?.owner
-            ? "Open a school to manage its students, classes and account access."
-            : "Select your school or activate an invitation from your administrator."}
+          Select your school or activate an invitation from your administrator.
         </p>
       </section>
       {error && (
@@ -177,21 +158,6 @@ export function SchoolPortal({ exit, loginCode = "", admin = false }) {
           ))}
           {filter && !visible.length && (
             <p>No accessible school matches this ID.</p>
-          )}
-          {directory.owner && (
-            <Form
-              title="Register a school"
-              button="Create school"
-              action={(f) => rpc("erp_create_school", { p_name: f.name })}
-              after={(s) => {
-                setFilter("");
-                setPicker(true);
-                setRevision((x) => x + 1);
-                setSelection(s.id);
-              }}
-            >
-              <Input name="name" label="School name" maxLength={160} />
-            </Form>
           )}
           <button onClick={() => setJoining(!joining)}>
             <KeyRound size={16} /> Use an invitation
