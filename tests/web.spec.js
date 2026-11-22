@@ -6,6 +6,7 @@ test("school and owner sign-in fit portrait, landscape and widescreen viewports"
   for (const [width, height] of [
     [320, 568],
     [390, 844],
+    [568, 320],
     [667, 375],
     [768, 1024],
     [1024, 768],
