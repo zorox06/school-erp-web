@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Select **Preview** on the sign-in page to explore an isolated sample teacher workspace. For school records, sign in using an existing school account. The database assigns the role and authorizes each request. The web workspace refreshes after writes, on returning to the window and periodically while visible. The mobile client receives web changes through its regular refresh or sync.
+Sign in using your verified school account. The database assigns the role and authorizes each request. The browser refreshes after writes, on returning to the window and periodically while visible. The mobile client receives web changes through its regular refresh or sync.
 
 ## Configuration
 
@@ -52,7 +52,13 @@ The website lets a person select among all their active schools. The existing mo
 
 The browser requires connectivity for school records. Mobile offline queues, biometric report locking, native widgets, camera scanning and mobile push delivery remain device-specific. The web app supports additional pages for the student register, learning, attendance, notices, conversations, message history and the audit log.
 
-## Production hosting
+## Deploy to Vercel
+
+1. The web and Android MVP use the **Schoolday MVP** project in **South Asia (Mumbai)**, region code `ap-south-1`. Its database has the shared migrations and starts with an empty school register. [Supabase project](https://supabase.com/dashboard/project/caiodcgbzndlkgjtnorn)
+2. Import this GitHub repo in Vercel. The checked-in configuration uses Vite, builds to `dist`, and connects to the Mumbai project. To connect a different Supabase project, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel and use the same project's public values in the Android build.
+3. Deploy, then set Supabase Auth's Site URL to the deployment's HTTPS address. Add that address and its `/?recovery=1` URL to Auth's redirect allowlist. Finish **Open the first school** above, then sign in through **Platform admin** at `/?admin=1`. Run the pilot checks below using the same project on web and Android.
+
+## Self-host
 
 ```sh
 npm ci
@@ -77,7 +83,7 @@ npx playwright install chromium
 npm test
 ```
 
-The browser suite exercises the production server, a phone viewport, the isolated preview, membership gating, child switching and permission failures. The bidirectional contract test runs on every push against the mobile migrations in `tests/contract`. To test against a checkout directly, set `SCHOOL_ERP_MIGRATIONS` to its `supabase/migrations` directory. It starts an in-memory PostgreSQL instance, applies the real migrations, routes browser RPC requests into it under a fixture teacher identity, and verifies parent reads and writes using the mobile contract. Auth and HTTP transport are simulated in this test. Set `BROWSER_CHANNEL=msedge` to use a locally installed Edge browser.
+The browser suite exercises the production server, phone and desktop sign-in, membership gating, child switching and permission failures. The bidirectional contract test runs on every push against the mobile migrations in `tests/contract`. To test against a checkout directly, set `SCHOOL_ERP_MIGRATIONS` to its `supabase/migrations` directory. It starts an in-memory PostgreSQL instance, applies the real migrations, routes browser RPC requests into it under a fixture teacher identity, and verifies parent reads and writes using the mobile contract. Auth and HTTP transport are simulated in this test. Set `BROWSER_CHANNEL=msedge` to use a locally installed Edge browser.
 
 GitHub Actions runs the production build, production dependency audit and browser suite. Configure a read-only `MOBILE_REPO_READ_TOKEN` repository secret to let Actions check out the private mobile repository and check for drift against the current mobile main branch. Run `node scripts/mobile-contract.mjs "../school erp"` locally to compare the public project, migrations and fee examples. Use `--sync` as the last argument to refresh the snapshots when the mobile contract changes.
 

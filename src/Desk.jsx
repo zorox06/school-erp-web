@@ -27,7 +27,6 @@ import {
 } from "lucide-react";
 import { Brand } from "./Brand";
 import { workspace, rpc, readable } from "./backend";
-import { sample } from "./demo";
 import { Modal, Editor, Files } from "./Actions";
 import { SchoolDirectory } from "./SchoolDirectory";
 import SchoolAccess from "./SchoolAccess";
@@ -116,14 +115,13 @@ function Board({
   ctx: initialContext,
   child,
   setChild,
-  demo = false,
   exit,
   switchSchool,
   reloadContext,
 }) {
   const [page, setPage] = useState("overview"),
     [nav, setNav] = useState(false),
-    [work, setWork] = useState(demo ? sample : null),
+    [work, setWork] = useState(null),
     [error, setError] = useState(""),
     [refresh, setRefresh] = useState(0),
     [busy, setBusy] = useState(false),
@@ -136,7 +134,6 @@ function Board({
     last = useRef(0);
   const renew = () => setRefresh((v) => v + 1);
   useEffect(() => {
-    if (demo) return;
     const ctrl = new AbortController();
     setBusy(true);
     setError("");
@@ -181,9 +178,8 @@ function Board({
         if (!ctrl.signal.aborted) setBusy(false);
       });
     return () => ctrl.abort();
-  }, [initialContext, child, demo, refresh, setChild]);
+  }, [initialContext, child, refresh, setChild]);
   useEffect(() => {
-    if (demo) return;
     function sync() {
       if (!document.hidden && Date.now() - last.current > 10000) renew();
     }
@@ -193,7 +189,7 @@ function Board({
       clearInterval(t);
       window.removeEventListener("focus", sync);
     };
-  }, [demo]);
+  }, []);
   function go(p) {
     setPage(p);
     setSearch("");
@@ -263,8 +259,8 @@ function Board({
         </button>
         <nav aria-label="Workspace">
           {Object.keys(pages)
-            .filter((p) => p !== "access" || (!demo && ctx.platform_owner))
-            .filter((p) => p !== "directory" || (!demo && staff))
+            .filter((p) => p !== "access" || ctx.platform_owner)
+            .filter((p) => p !== "directory" || staff)
             .filter(
               (p) =>
                 p !== "leadership" || ["principal", "admin"].includes(ctx.role),
@@ -277,7 +273,7 @@ function Board({
         </nav>
         <button className="exit" onClick={exit}>
           <LogOut size={18} />
-          {demo ? "Exit preview" : "Sign out"}
+          Sign out
         </button>
       </aside>
       <main id="workspace">
@@ -294,14 +290,6 @@ function Board({
           {ctx.school_code && <small>{ctx.school_code}</small>}
           {switchSchool && (
             <button onClick={switchSchool}>Switch school</button>
-          )}
-          {demo && (
-            <>
-              <span className="pill">Teacher preview</span>
-              <a className="portal-link" href="/?admin=1">
-                Platform admin
-              </a>
-            </>
           )}
           <span className="grow" />
           {work && !staff && ctx.children?.length > 0 && (
@@ -332,12 +320,10 @@ function Board({
               </small>
               <h1>{page === "overview" ? "Day planner" : pages[page][0]}</h1>
             </div>
-            {!demo && (
-              <button onClick={renew} disabled={busy}>
-                <RotateCw size={16} />
-                {busy ? "Updating…" : "Refresh"}
-              </button>
-            )}
+            <button onClick={renew} disabled={busy}>
+              <RotateCw size={16} />
+              {busy ? "Updating…" : "Refresh"}
+            </button>
           </header>
           {work && !staff && !child && (
             <p className="banner">
@@ -469,7 +455,7 @@ function Board({
                       placeholder={"Filter " + pages[page][0].toLowerCase()}
                     />
                   </label>
-                  {action && !demo && (
+                  {action && (
                     <button
                       className="primary"
                       onClick={() => setEditor(action)}
@@ -484,14 +470,13 @@ function Board({
                     key={refresh}
                     ctx={ctx}
                     child={child}
-                    demo={demo}
                     search={search}
                     revision={refresh}
                   />
                 ) : (
                   <RecordList
                     key={page + refresh}
-                    {...{ rows, ctx, child, page, search, demo }}
+                    {...{ rows, ctx, child, page, search }}
                     open={setItem}
                   />
                 )}
@@ -515,7 +500,7 @@ function Board({
       {item && !editor && (
         <Modal title={label(item)} close={() => setItem(null)}>
           <Detail
-            {...{ ctx, page, item, work, demo, staff, child }}
+            {...{ ctx, page, item, work, staff, child }}
             edit={setEditor}
             saved={saved}
           />
@@ -532,7 +517,7 @@ function Empty() {
     </div>
   );
 }
-function RecordList({ ctx, child, rows, page, search, demo, open }) {
+function RecordList({ ctx, child, rows, page, search, open }) {
   const [extra, setExtra] = useState([]),
     [ended, setEnded] = useState(false),
     [loading, setLoading] = useState(false),
@@ -593,7 +578,7 @@ function RecordList({ ctx, child, rows, page, search, demo, open }) {
       ) : (
         <Empty />
       )}
-      {!demo && !ended && list.length >= limits[page] && (
+      {!ended && list.length >= limits[page] && (
         <button disabled={loading} onClick={more}>
           Load more
         </button>
@@ -602,14 +587,13 @@ function RecordList({ ctx, child, rows, page, search, demo, open }) {
     </>
   );
 }
-function Register({ ctx, child, demo, search, revision }) {
+function Register({ ctx, child, search, revision }) {
   const [rows, setRows] = useState([]),
     [cursor, setCursor] = useState(null),
     [more, setMore] = useState(false),
     [err, setErr] = useState(""),
     [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (demo) return;
     let active = true;
     setBusy(true);
     setErr("");
@@ -629,7 +613,7 @@ function Register({ ctx, child, demo, search, revision }) {
     return () => {
       active = false;
     };
-  }, [cursor, revision, ctx, demo]);
+  }, [cursor, revision, ctx]);
   const visible = rows.filter(
     (r) =>
       (["parent", "student"].includes(ctx.role)
@@ -662,14 +646,14 @@ function Register({ ctx, child, demo, search, revision }) {
     </>
   );
 }
-function Detail({ ctx, page, item, demo, staff, child, edit, saved }) {
+function Detail({ ctx, page, item, staff, child, edit, saved }) {
   const [err, setErr] = useState(""),
     [msgs, setMsgs] = useState([]),
     [busy, setBusy] = useState(false),
     [more, setMore] = useState(false);
   useEffect(() => {
     let active = true;
-    if (page === "conversations" && !demo) {
+    if (page === "conversations") {
       rpc("erp_messages_page", {
         p_school: ctx.school_id,
         p_conversation: item.id,
@@ -691,7 +675,7 @@ function Detail({ ctx, page, item, demo, staff, child, edit, saved }) {
     return () => {
       active = false;
     };
-  }, [ctx, item, page, demo]);
+  }, [ctx, item, page]);
   async function older() {
     setBusy(true);
     try {
@@ -747,57 +731,48 @@ function Detail({ ctx, page, item, demo, staff, child, edit, saved }) {
           )}
         </>
       )}
-      {!demo && (
+      <Files
+        ctx={ctx}
+        ids={[...(item.asset_ids || []), ...(item.submission?.asset_ids || [])]}
+      />
+      {page === "notices" &&
+        (item.acknowledged ? (
+          <p>Acknowledged</p>
+        ) : (
+          <button className="primary" disabled={busy} onClick={ack}>
+            <Check size={16} />
+            Acknowledge notice
+          </button>
+        ))}
+      {page === "conversations" && (
         <>
-          <Files
-            ctx={ctx}
-            ids={[
-              ...(item.asset_ids || []),
-              ...(item.submission?.asset_ids || []),
-            ]}
-          />
-          {page === "notices" &&
-            (item.acknowledged ? (
-              <p>Acknowledged</p>
-            ) : (
-              <button className="primary" disabled={busy} onClick={ack}>
-                <Check size={16} />
-                Acknowledge notice
-              </button>
-            ))}
-          {page === "conversations" && (
-            <>
-              {more && (
-                <button disabled={busy} onClick={older}>
-                  Older messages
-                </button>
-              )}
-              {[...msgs].reverse().map((m) => (
-                <blockquote key={m.id}>
-                  {m.body}
-                  <small>{date(m.created_at)}</small>
-                </blockquote>
-              ))}
-              <button onClick={() => edit("message")}>Reply</button>
-            </>
-          )}
-          {staff && page === "assessments" && (
-            <button onClick={() => edit("grade")}>Record mark</button>
-          )}
-          {staff && page === "submissions" && (
-            <button onClick={() => edit("feedback")}>Review submission</button>
-          )}
-          {staff && page === "leaves" && item.status === "pending" && (
-            <button onClick={() => edit("leave_decision")}>
-              Review request
+          {more && (
+            <button disabled={busy} onClick={older}>
+              Older messages
             </button>
           )}
-          {!staff && child && ["homework", "worksheets"].includes(page) && (
-            <button onClick={() => edit("submission")}>
-              Submit completed work
-            </button>
-          )}
+          {[...msgs].reverse().map((m) => (
+            <blockquote key={m.id}>
+              {m.body}
+              <small>{date(m.created_at)}</small>
+            </blockquote>
+          ))}
+          <button onClick={() => edit("message")}>Reply</button>
         </>
+      )}
+      {staff && page === "assessments" && (
+        <button onClick={() => edit("grade")}>Record mark</button>
+      )}
+      {staff && page === "submissions" && (
+        <button onClick={() => edit("feedback")}>Review submission</button>
+      )}
+      {staff && page === "leaves" && item.status === "pending" && (
+        <button onClick={() => edit("leave_decision")}>Review request</button>
+      )}
+      {!staff && child && ["homework", "worksheets"].includes(page) && (
+        <button onClick={() => edit("submission")}>
+          Submit completed work
+        </button>
       )}
       {err && <p role="alert">{err}</p>}
     </div>

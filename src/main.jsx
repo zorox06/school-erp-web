@@ -1,14 +1,12 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Eye, EyeOff, Compass, LockKeyhole, Mail } from "lucide-react";
+import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { SchoolPortal } from "./SchoolPortal";
 import Campus from "./Campus";
-import Desk from "./Desk";
 import { db } from "./backend";
-import { sampleContext } from "./demo";
 import "./style.css";
 import { Brand } from "./Brand";
-function Welcome({ preview, recovery, finish, selectCode, admin = false }) {
+function Welcome({ recovery, finish, selectCode, admin = false }) {
   const [show, setShow] = useState(false),
     [mode, setMode] = useState(recovery ? "update" : "login"),
     [msg, setMsg] = useState(""),
@@ -198,16 +196,6 @@ function Welcome({ preview, recovery, finish, selectCode, admin = false }) {
               First time? Create an account
             </button>
           )}
-          {mode === "login" && !admin && (
-            <div className="preview">
-              <Compass />
-              <div>
-                <strong>Explore Schoolday</strong>
-                <small>Explore a sample teacher timetable.</small>
-              </div>
-              <button onClick={preview}>Preview</button>
-            </div>
-          )}
         </section>
       </div>
     </main>
@@ -221,7 +209,6 @@ function App() {
   const admin = new URLSearchParams(location.search).get("admin") === "1";
   const [code, setCode] = useState("");
   const [user, setUser] = useState(undefined),
-    [demo, setDemo] = useState(false),
     [recovery, setRecovery] = useState(false);
   useEffect(() => {
     const { data } = db.auth.onAuthStateChange((event, session) => {
@@ -257,10 +244,6 @@ function App() {
     return (
       <SchoolPortal key={user} loginCode={code} admin={admin} exit={logout} />
     );
-  if (demo)
-    return <Desk demo ctx={sampleContext} exit={() => setDemo(false)} />;
-  return (
-    <Welcome admin={admin} selectCode={setCode} preview={() => setDemo(true)} />
-  );
+  return <Welcome admin={admin} selectCode={setCode} />;
 }
 createRoot(document.querySelector("#root")).render(<App />);

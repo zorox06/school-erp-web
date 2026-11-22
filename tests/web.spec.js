@@ -1,50 +1,25 @@
 import { session } from "./session.js";
 import { test, expect } from "@playwright/test";
-test("preview, search, record details and exit work at phone and desktop sizes", async ({
+test("school sign-in and platform admin are available on phone and desktop", async ({
   page,
 }) => {
-  const failures = [];
-  page.on("pageerror", (e) => failures.push(e.message));
-  const backend = [];
-  page.on("request", (r) => {
-    if (r.url().includes("supabase.co")) backend.push(r.url());
-  });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 880 });
     await page.goto("/");
-    await page.getByRole("button", { name: "Preview", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "Day planner" }),
+      page.getByRole("heading", { name: "Welcome back" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Today’s timetable" }),
-    ).toBeVisible();
+      page.getByRole("button", { name: /preview|demo/i }),
+    ).toHaveCount(0);
     await expect(
-      page.getByRole("link", { name: "Platform admin" }),
-    ).toBeVisible();
-    if (width === 390)
-      await page.getByRole("button", { name: "Open navigation" }).click();
-    await page
-      .getByRole("navigation")
-      .getByRole("button", { name: "Homework", exact: true })
-      .click();
-    await page.getByLabel("Filter records").fill("geometry");
-    await page
-      .getByRole("button", { name: /Patterns in everyday geometry/ })
-      .click();
-    await expect(page.getByRole("dialog")).toContainText(
-      "Sketch three examples",
-    );
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+      page.getByRole("navigation", { name: "Workspace" }),
+    ).toHaveCount(0);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    if (width === 390)
-      await page.getByRole("button", { name: "Open navigation" }).click();
-    await page.getByRole("button", { name: "Exit preview" }).click();
     await page.getByRole("link", { name: "Platform admin" }).click();
     await expect(
       page.getByRole("heading", { name: "Platform admin sign-in" }),
@@ -52,8 +27,6 @@ test("preview, search, record details and exit work at phone and desktop sizes",
     await expect(page.getByLabel("Owner email")).toBeVisible();
     await expect(page.getByLabel("School ID (optional)")).toHaveCount(0);
   }
-  expect(failures).toEqual([]);
-  expect(backend).toEqual([]);
 });
 test("account membership gates all school requests", async ({ page }) => {
   const calls = [];

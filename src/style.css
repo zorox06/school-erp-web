@@ -116,7 +116,6 @@ p {
 .pagehead,
 dialog header,
 .tools,
-.preview,
 footer {
   display: flex;
   align-items: center;
@@ -244,18 +243,6 @@ textarea {
   background: none;
   color: var(--pine);
   padding: 0.8rem 0;
-}
-.preview {
-  justify-content: flex-start;
-  margin-top: 2rem;
-  padding: 1.25rem 0;
-  border-top: 1px solid var(--line);
-}
-.preview button {
-  margin-left: auto;
-}
-.preview small {
-  margin-top: 0.25rem;
 }
 .gate {
   max-width: 40rem;
