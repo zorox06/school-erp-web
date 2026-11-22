@@ -2,7 +2,7 @@ import { readFile, writeFile, readdir, mkdir } from "node:fs/promises";
 import { resolve, join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 const project = fileURLToPath(new URL("../", import.meta.url));
-const mobile = resolve(process.argv[2] || join(project, "../school erp"));
+const mobile = resolve(process.argv[2] || join(project, "../school-erp"));
 const sync = process.argv[3] === "--sync";
 const read = (p) =>
   readFile(p, "utf8").then((s) =>
@@ -47,11 +47,14 @@ for (const [src, dst] of [
   ],
 ]) {
   const wanted = await read(src);
-  if (sync) {
-    await mkdir(dirname(dst), { recursive: true });
-    await writeFile(dst, wanted);
-  } else if ((await read(dst)) !== wanted)
-    throw Error("Shared contract differs: " + dst);
+  const current = await read(dst).catch((error) => {
+    if (error.code === "ENOENT") return null;
+    throw error;
+  });
+  if (current === wanted) continue;
+  if (!sync) throw Error("Shared contract differs: " + dst);
+  await mkdir(dirname(dst), { recursive: true });
+  await writeFile(dst, wanted);
 }
 console.log(
   "Verified shared public configuration, " +
