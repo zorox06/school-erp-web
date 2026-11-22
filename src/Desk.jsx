@@ -96,7 +96,7 @@ const meta = (r) =>
     ),
   ]
     .filter(Boolean)
-    .join(" � ");
+    .join(" · ");
 export default function Desk(props) {
   const [child, setChild] = useState(
     ["parent", "student"].includes(props.ctx.role)
@@ -295,7 +295,14 @@ function Board({
           {switchSchool && (
             <button onClick={switchSchool}>Switch school</button>
           )}
-          {demo && <span className="pill">Sample workspace</span>}
+          {demo && (
+            <>
+              <span className="pill">Teacher preview</span>
+              <a className="portal-link" href="/?admin=1">
+                Platform admin
+              </a>
+            </>
+          )}
           <span className="grow" />
           {work && !staff && ctx.children?.length > 0 && (
             <select
@@ -328,7 +335,7 @@ function Board({
             {!demo && (
               <button onClick={renew} disabled={busy}>
                 <RotateCw size={16} />
-                {busy ? "Updating�" : "Refresh"}
+                {busy ? "Updating…" : "Refresh"}
               </button>
             )}
           </header>
@@ -344,7 +351,7 @@ function Board({
             </p>
           )}
           {error && <p role="alert">{error}</p>}
-          {!work && !error && <p role="status">Loading your school records�</p>}
+          {!work && !error && <p role="status">Loading your school records…</p>}
           {work &&
             (page === "directory" ? (
               <SchoolDirectory
@@ -392,13 +399,13 @@ function Board({
                 </section>
                 {work.summary && (
                   <div className="banner">
-                    Attendance coverage {work.summary.coverage_percent ?? "�"}%
-                    � {work.summary.pending_leave ?? 0} pending leave requests
+                    Attendance coverage {work.summary.coverage_percent ?? "—"}%
+                    · {work.summary.pending_leave ?? 0} pending leave requests
                   </div>
                 )}
                 <div className="columns">
                   <section>
-                    <h2>Today�s timetable</h2>
+                    <h2>Today’s timetable</h2>
                     {today.length ? (
                       today.map((r) => (
                         <button
@@ -448,7 +455,7 @@ function Board({
               <>
                 {page === "invoices" && (
                   <p className="banner">
-                    Outstanding balance �{" "}
+                    Outstanding balance ·{" "}
                     {outstandingFees(rows).split("\n").join(" / ")}
                   </p>
                 )}
@@ -636,7 +643,7 @@ function Register({ ctx, child, demo, search, revision }) {
         <div className="record" key={r.student_id + r.day}>
           <span>
             <b>
-              {r.status} � {r.day}
+              {r.status} · {r.day}
             </b>
             <small>
               {ctx.children?.find((c) => c.id === r.student_id)?.title ||
@@ -645,7 +652,7 @@ function Register({ ctx, child, demo, search, revision }) {
           </span>
         </div>
       ))}
-      {busy ? <p>Loading register�</p> : !visible.length && !err && <Empty />}
+      {busy ? <p>Loading register…</p> : !visible.length && !err && <Empty />}
       {more && (
         <button disabled={busy} onClick={() => setCursor(more)}>
           Load more attendance
@@ -725,7 +732,7 @@ function Detail({ ctx, page, item, demo, staff, child, edit, saved }) {
       {item.max_score != null && <p>Maximum score {item.max_score}</p>}
       {item.submission && (
         <p>
-          Submitted {date(item.submission.submitted_at)} �{" "}
+          Submitted {date(item.submission.submitted_at)} ·{" "}
           {item.submission.feedback || "Awaiting review"}
         </p>
       )}

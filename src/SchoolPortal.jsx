@@ -25,7 +25,7 @@ function Join({ after, code = "" }) {
     </Form>
   );
 }
-export function SchoolPortal({ exit, loginCode = "" }) {
+export function SchoolPortal({ exit, loginCode = "", admin = false }) {
   const [directory, setDirectory] = useState(null),
     [selection, setSelection] = useState(null),
     [ctx, setContext] = useState(null),
@@ -41,7 +41,7 @@ export function SchoolPortal({ exit, loginCode = "" }) {
       .then((data) => {
         if (abort.signal.aborted) return;
         setDirectory(data);
-        if (!picker) {
+        if (!picker && !admin) {
           const match = loginCode
             ? data.schools.find((s) => s.code === loginCode)
             : !data.owner && data.schools.length === 1
@@ -59,7 +59,7 @@ export function SchoolPortal({ exit, loginCode = "" }) {
         }
       });
     return () => abort.abort();
-  }, [rev, picker, loginCode]);
+  }, [rev, picker, loginCode, admin]);
   useEffect(() => {
     if (!selection) {
       setContext(null);
@@ -86,6 +86,25 @@ export function SchoolPortal({ exit, loginCode = "" }) {
     setFilter("");
     setRevision((x) => x + 1);
   }
+  if (admin && directory && !directory.owner)
+    return (
+      <main className="school-portal">
+        <header className="entryHead">
+          <Brand />
+          <button onClick={exit}>Sign out</button>
+        </header>
+        <section className="portal-intro">
+          <h1>Platform owner access required</h1>
+          <p>
+            This account has no platform owner access. Sign out to use your
+            owner account, or open your school workspace.
+          </p>
+          <a className="portal-link" href="/">
+            Open school workspace
+          </a>
+        </section>
+      </main>
+    );
   if (ctx && ctx.school_id === selection)
     return (
       <Desk

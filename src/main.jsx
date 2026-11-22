@@ -8,7 +8,7 @@ import { db } from "./backend";
 import { sampleContext } from "./demo";
 import "./style.css";
 import { Brand } from "./Brand";
-function Welcome({ preview, recovery, finish, selectCode }) {
+function Welcome({ preview, recovery, finish, selectCode, admin = false }) {
   const [show, setShow] = useState(false),
     [mode, setMode] = useState(recovery ? "update" : "login"),
     [msg, setMsg] = useState(""),
@@ -64,7 +64,11 @@ function Welcome({ preview, recovery, finish, selectCode }) {
     <main className="entry">
       <div className="entryHead">
         <Brand />
-        <span>School workspace</span>
+        {!recovery && (
+          <a className="portal-link" href={admin ? "/" : "/?admin=1"}>
+            {admin ? "School sign-in" : "Platform admin"}
+          </a>
+        )}
       </div>
       <div className="entryGrid">
         <section className="cover">
@@ -91,7 +95,9 @@ function Welcome({ preview, recovery, finish, selectCode }) {
           </span>
           <h2>
             {mode === "login"
-              ? "Welcome back"
+              ? admin
+                ? "Platform admin sign-in"
+                : "Welcome back"
               : mode === "reset"
                 ? "Reset your password"
                 : mode === "register"
@@ -100,7 +106,9 @@ function Welcome({ preview, recovery, finish, selectCode }) {
           </h2>
           <p>
             {mode === "login"
-              ? "Sign in with the account your school gave you."
+              ? admin
+                ? "Use your platform owner email and password to manage schools and member access."
+                : "Sign in with the account your school gave you."
               : mode === "reset"
                 ? "Enter your school email to receive a reset link."
                 : mode === "register"
@@ -108,7 +116,7 @@ function Welcome({ preview, recovery, finish, selectCode }) {
                   : "Enter your new password to continue."}
           </p>
           <form onSubmit={submit}>
-            {mode === "login" && (
+            {mode === "login" && !admin && (
               <label>
                 School ID (optional)
                 <input
@@ -120,7 +128,7 @@ function Welcome({ preview, recovery, finish, selectCode }) {
             )}
             {mode !== "update" && (
               <label>
-                School email
+                {admin ? "Owner email" : "School email"}
                 <input
                   type="email"
                   name="email"
@@ -179,7 +187,7 @@ function Welcome({ preview, recovery, finish, selectCode }) {
               {mode === "login" ? "Forgot password?" : "Back to sign in"}
             </button>
           )}
-          {mode === "login" && (
+          {mode === "login" && !admin && (
             <button
               className="link"
               onClick={() => {
@@ -190,12 +198,12 @@ function Welcome({ preview, recovery, finish, selectCode }) {
               First time? Create an account
             </button>
           )}
-          {mode === "login" && (
+          {mode === "login" && !admin && (
             <div className="preview">
               <Compass />
               <div>
                 <strong>Explore Schoolday</strong>
-                <small>Take a look with a sample timetable.</small>
+                <small>Explore a sample teacher timetable.</small>
               </div>
               <button onClick={preview}>Preview</button>
             </div>
@@ -210,6 +218,7 @@ async function logout() {
   if (error) alert("Sign-out could not finish. Please try again.");
 }
 function App() {
+  const admin = new URLSearchParams(location.search).get("admin") === "1";
   const [code, setCode] = useState("");
   const [user, setUser] = useState(undefined),
     [demo, setDemo] = useState(false),
@@ -244,9 +253,14 @@ function App() {
         }}
       />
     );
-  if (user) return <SchoolPortal key={user} loginCode={code} exit={logout} />;
+  if (user)
+    return (
+      <SchoolPortal key={user} loginCode={code} admin={admin} exit={logout} />
+    );
   if (demo)
     return <Desk demo ctx={sampleContext} exit={() => setDemo(false)} />;
-  return <Welcome selectCode={setCode} preview={() => setDemo(true)} />;
+  return (
+    <Welcome admin={admin} selectCode={setCode} preview={() => setDemo(true)} />
+  );
 }
 createRoot(document.querySelector("#root")).render(<App />);

@@ -126,6 +126,11 @@ footer {
 .entryHead {
   height: 6.2rem;
 }
+.portal-link {
+  color: var(--pine);
+  font-weight: 700;
+  text-underline-offset: 0.2em;
+}
 .entryHead > span {
   font-size: 0.88rem;
   color: var(--muted);

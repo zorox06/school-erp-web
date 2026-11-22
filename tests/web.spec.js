@@ -16,6 +16,12 @@ test("preview, search, record details and exit work at phone and desktop sizes",
     await expect(
       page.getByRole("heading", { name: "Day planner" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Today’s timetable" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Platform admin" }),
+    ).toBeVisible();
     if (width === 390)
       await page.getByRole("button", { name: "Open navigation" }).click();
     await page
@@ -39,6 +45,12 @@ test("preview, search, record details and exit work at phone and desktop sizes",
     if (width === 390)
       await page.getByRole("button", { name: "Open navigation" }).click();
     await page.getByRole("button", { name: "Exit preview" }).click();
+    await page.getByRole("link", { name: "Platform admin" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Platform admin sign-in" }),
+    ).toBeVisible();
+    await expect(page.getByLabel("Owner email")).toBeVisible();
+    await expect(page.getByLabel("School ID (optional)")).toHaveCount(0);
   }
   expect(failures).toEqual([]);
   expect(backend).toEqual([]);
@@ -54,6 +66,13 @@ test("account membership gates all school requests", async ({ page }) => {
     page.getByRole("heading", { name: "Waiting for school access" }),
   ).toBeVisible();
   expect(calls).toEqual(["erp_web_entry"]);
+  await page.goto("/?admin=1");
+  await expect(
+    page.getByRole("heading", { name: "Platform owner access required" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create school" })).toHaveCount(
+    0,
+  );
 });
 test("changing children discards old records and access errors clear the workspace", async ({
   page,

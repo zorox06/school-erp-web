@@ -43,7 +43,7 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
     classes = (ctx.classes || []).map((c) => [c.id, c.title]),
     contacts = (work.contacts || []).map((c, i) => [
       String(i),
-      (c.name || "School contact") + " � " + c.student_name,
+      (c.name || "School contact") + " · " + c.student_name,
     ]);
   useEffect(() => {
     if (!classId || !["grade", "attendance"].includes(kind)) return;
@@ -344,7 +344,7 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
           Cancel
         </button>
         <button className="primary" disabled={busy}>
-          {busy ? "Saving�" : "Save"}
+          {busy ? "Saving…" : "Save"}
         </button>
       </footer>
     </form>
