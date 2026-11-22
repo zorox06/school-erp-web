@@ -24,11 +24,17 @@ jobs:
         if: steps.mobile.outputs.available == 'yes'
         with:
           repository: zorox06/school-erp
-          ref: dfafc9e710a5ab98401b398bee29a0476e893de2
+          ref: main
           token: ${{ secrets.MOBILE_REPO_READ_TOKEN }}
           path: .mobile-contract
           persist-credentials: false
-          sparse-checkout: supabase/migrations
+          sparse-checkout: |
+            supabase/migrations
+            test/fixtures
+            config
+      - name: Verify current mobile contract
+        if: steps.mobile.outputs.available == 'yes'
+        run: node scripts/mobile-contract.mjs .mobile-contract
       - run: npm test
         env:
           SCHOOL_ERP_MIGRATIONS: ${{ steps.mobile.outputs.available == 'yes' && format('{0}/.mobile-contract/supabase/migrations', github.workspace) || '' }}

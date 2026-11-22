@@ -3,14 +3,12 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { session } from "./session.js";
-const migrations = process.env.SCHOOL_ERP_MIGRATIONS;
+const migrations =
+  process.env.SCHOOL_ERP_MIGRATIONS ||
+  path.resolve("tests/contract/migrations");
 test("website and mobile calls read each other’s writes through the mobile migrations", async ({
   page,
 }) => {
-  test.skip(
-    !migrations,
-    "Set SCHOOL_ERP_MIGRATIONS to the mobile repository migration directory.",
-  );
   test.setTimeout(60000);
   const sql = new PGlite();
   const id = (n) => "00000000-0000-4000-8000-" + String(n).padStart(12, "0");

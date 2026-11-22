@@ -1,3 +1,4 @@
+import { closed, statementAmount, outstandingFees } from "./fees.js";
 import React, { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
@@ -380,6 +381,12 @@ function Board({ ctx, child, setChild, demo = false, exit }) {
               <Leadership ctx={ctx} summary={work.summary} edit={setEditor} />
             ) : (
               <>
+                {page === "invoices" && (
+                  <p className="banner">
+                    Outstanding balance �{" "}
+                    {outstandingFees(rows).split("\n").join(" / ")}
+                  </p>
+                )}
                 <div className="tools">
                   <label className="search">
                     <Search size={17} />
@@ -658,10 +665,15 @@ function Detail({ ctx, page, item, demo, staff, child, edit, saved }) {
         </p>
       )}
       {item.feedback && <p>{item.feedback}</p>}
-      {item.amount != null && (
-        <p>
-          Amount {item.currency || ""} {item.amount}
-        </p>
+      {page === "invoices" && (
+        <>
+          <p>Amount {statementAmount(item) ?? "Amount unavailable"}</p>
+          {!closed(item) && (
+            <p>
+              Outstanding {statementAmount(item, true) ?? "Balance unavailable"}
+            </p>
+          )}
+        </>
       )}
       {!demo && (
         <>
