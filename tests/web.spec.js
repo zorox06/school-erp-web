@@ -1,14 +1,29 @@
 import { session } from "./session.js";
 import { test, expect } from "@playwright/test";
-test("school sign-in and platform admin are available on phone and desktop", async ({
+test("school and owner sign-in fit portrait, landscape and widescreen viewports", async ({
   page,
 }) => {
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: 880 });
+  for (const [width, height] of [
+    [320, 568],
+    [390, 844],
+    [667, 375],
+    [768, 1024],
+    [1024, 768],
+    [1366, 620],
+    [1920, 1080],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
     await page.goto("/");
     await expect(
       page.getByRole("heading", { name: "Welcome back" }),
     ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Sign in", exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("button", { name: "Forgot password?" }),
+    ).toBeInViewport({ ratio: 1 });
     await expect(
       page.getByRole("button", { name: /preview|demo/i }),
     ).toHaveCount(0);
@@ -25,7 +40,20 @@ test("school sign-in and platform admin are available on phone and desktop", asy
       page.getByRole("heading", { name: "Platform admin sign-in" }),
     ).toBeVisible();
     await expect(page.getByLabel("Owner email")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Sign in", exact: true }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("button", { name: "Forgot password?" }),
+    ).toBeInViewport({ ratio: 1 });
     await expect(page.getByLabel("School ID (optional)")).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    const ownerForm = await page.getByLabel("Owner email").boundingBox();
+    expect(ownerForm.width).toBeLessThanOrEqual(440);
   }
 });
 test("unconfirmed owner can request a fresh confirmation email", async ({

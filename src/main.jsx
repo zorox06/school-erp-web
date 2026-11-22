@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { SchoolPortal } from "./SchoolPortal";
 import Campus from "./Campus";
 import { db } from "./backend";
@@ -91,7 +91,9 @@ function Welcome({ recovery, finish, selectCode, admin = false }) {
     }
   }
   return (
-    <main className="entry">
+    <main
+      className={admin || mode !== "login" ? "entry entry-focused" : "entry"}
+    >
       <div className="entryHead">
         <Brand />
         {!recovery && (
@@ -101,149 +103,143 @@ function Welcome({ recovery, finish, selectCode, admin = false }) {
         )}
       </div>
       <div className="entryGrid">
-        <section className="cover">
-          <div className="coverText">
-            <div className="dateLine">
-              {new Date().toLocaleDateString(undefined, {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })}
+        {!admin && mode === "login" && (
+          <section className="cover">
+            <div className="coverText">
+              <h2>The school day starts here.</h2>
+              <p>Your lessons, notices and conversations in one place.</p>
             </div>
-            <h1>
-              The school day
-              <br />
-              starts here.
+            <Campus />
+          </section>
+        )}
+        <section className="signin" aria-labelledby="signin-title">
+          <div className="signinIntro">
+            <h1 id="signin-title">
+              {mode === "login"
+                ? admin
+                  ? "Platform admin sign-in"
+                  : "Welcome back"
+                : mode === "reset"
+                  ? "Reset your password"
+                  : mode === "register"
+                    ? "Create your account"
+                    : "Choose a password"}
             </h1>
-            <p>Your lessons, notices and conversations in one place.</p>
+            <p>
+              {mode === "login"
+                ? admin
+                  ? "Use your platform owner email and password to manage schools and member access."
+                  : "Sign in with the account your school gave you."
+                : mode === "reset"
+                  ? "Enter your school email to receive a reset link."
+                  : mode === "register"
+                    ? "Use the email on your school invitation."
+                    : "Enter your new password to continue."}
+            </p>
           </div>
-          <Campus />
-        </section>
-        <section className="signin">
-          <span className="stamp">
-            <LockKeyhole />
-          </span>
-          <h2>
-            {mode === "login"
-              ? admin
-                ? "Platform admin sign-in"
-                : "Welcome back"
-              : mode === "reset"
-                ? "Reset your password"
-                : mode === "register"
-                  ? "Create your account"
-                  : "Choose a password"}
-          </h2>
-          <p>
-            {mode === "login"
-              ? admin
-                ? "Use your platform owner email and password to manage schools and member access."
-                : "Sign in with the account your school gave you."
-              : mode === "reset"
-                ? "Enter your school email to receive a reset link."
-                : mode === "register"
-                  ? "Use the email on your school invitation."
-                  : "Enter your new password to continue."}
-          </p>
-          <form onSubmit={submit}>
-            {mode === "login" && !admin && (
-              <label>
-                School ID (optional)
-                <input
-                  name="school_code"
-                  placeholder="SCH-100001"
-                  autoCapitalize="characters"
-                />
-              </label>
-            )}
-            {mode !== "update" && (
-              <label>
-                {admin ? "Owner email" : "School email"}
-                <input
-                  type="email"
-                  name="email"
-                  autoComplete="username"
-                  placeholder="you@school.edu"
-                  onChange={() => {
-                    if (confirmationEmail) {
-                      setConfirmationEmail("");
-                      setMsg("");
-                    }
-                  }}
-                  required
-                />
-              </label>
-            )}
-            {mode !== "reset" && (
-              <label>
-                Password
-                <div className="pass">
+          <div className="signinBody">
+            <form onSubmit={submit}>
+              {mode === "login" && !admin && (
+                <label>
+                  School ID (optional)
                   <input
-                    type={show ? "text" : "password"}
-                    name="password"
-                    autoComplete={
-                      ["register", "update"].includes(mode)
-                        ? "new-password"
-                        : "current-password"
-                    }
-                    required
-                    minLength={["register", "update"].includes(mode) ? 8 : 1}
+                    name="school_code"
+                    placeholder="SCH-100001"
+                    autoCapitalize="characters"
                   />
-                  <button
-                    aria-label={show ? "Hide password" : "Show password"}
-                    type="button"
-                    onClick={() => setShow(!show)}
-                  >
-                    {show ? <EyeOff /> : <Eye />}
-                  </button>
-                </div>
-              </label>
-            )}
-            {msg && <p role="status">{msg}</p>}
-            <button className="primary full" disabled={busy}>
-              {busy
-                ? "Please wait…"
-                : mode === "login"
-                  ? "Sign in"
-                  : mode === "reset"
-                    ? "Send reset link"
-                    : mode === "register"
-                      ? "Create account"
-                      : "Save password"}
-            </button>
-          </form>
-          {mode === "login" && confirmationEmail && (
-            <button
-              className="link"
-              onClick={resendConfirmation}
-              disabled={busy}
-            >
-              Resend confirmation email
-            </button>
-          )}
-          {mode !== "update" && (
-            <button
-              className="link"
-              onClick={() => {
-                setMode(mode === "login" ? "reset" : "login");
-                setConfirmationEmail("");
-                setMsg("");
-              }}
-            >
-              {mode === "login" ? "Forgot password?" : "Back to sign in"}
-            </button>
-          )}
-          {mode === "login" && !admin && (
-            <button
-              className="link"
-              onClick={() => {
-                setMsg("");
-                setMode("register");
-              }}
-            >
-              First time? Create an account
-            </button>
-          )}
+                </label>
+              )}
+              {mode !== "update" && (
+                <label>
+                  {admin ? "Owner email" : "School email"}
+                  <input
+                    type="email"
+                    name="email"
+                    autoComplete="username"
+                    placeholder="you@school.edu"
+                    onChange={() => {
+                      if (confirmationEmail) {
+                        setConfirmationEmail("");
+                        setMsg("");
+                      }
+                    }}
+                    required
+                  />
+                </label>
+              )}
+              {mode !== "reset" && (
+                <label>
+                  Password
+                  <div className="pass">
+                    <input
+                      type={show ? "text" : "password"}
+                      name="password"
+                      autoComplete={
+                        ["register", "update"].includes(mode)
+                          ? "new-password"
+                          : "current-password"
+                      }
+                      required
+                      minLength={["register", "update"].includes(mode) ? 8 : 1}
+                    />
+                    <button
+                      aria-label={show ? "Hide password" : "Show password"}
+                      type="button"
+                      onClick={() => setShow(!show)}
+                    >
+                      {show ? <EyeOff /> : <Eye />}
+                    </button>
+                  </div>
+                </label>
+              )}
+              {msg && <p role="status">{msg}</p>}
+              <button className="primary full" disabled={busy}>
+                {busy
+                  ? "Please wait…"
+                  : mode === "login"
+                    ? "Sign in"
+                    : mode === "reset"
+                      ? "Send reset link"
+                      : mode === "register"
+                        ? "Create account"
+                        : "Save password"}
+              </button>
+            </form>
+            <div className="signinLinks">
+              {mode === "login" && confirmationEmail && (
+                <button
+                  className="link"
+                  onClick={resendConfirmation}
+                  disabled={busy}
+                >
+                  Resend confirmation email
+                </button>
+              )}
+              {mode !== "update" && (
+                <button
+                  className="link"
+                  onClick={() => {
+                    setMode(mode === "login" ? "reset" : "login");
+                    setConfirmationEmail("");
+                    setMsg("");
+                  }}
+                >
+                  {mode === "login" ? "Forgot password?" : "Back to sign in"}
+                </button>
+              )}
+              {mode === "login" && !admin && (
+                <button
+                  className="link"
+                  onClick={() => {
+                    setMsg("");
+                    setMode("register");
+                  }}
+                >
+                  First time? Create an account
+                </button>
+              )}
+            </div>
+          </div>
         </section>
       </div>
     </main>
