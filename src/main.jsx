@@ -10,11 +10,13 @@ function Welcome({ recovery, finish, selectCode, admin = false }) {
   const [show, setShow] = useState(false),
     [mode, setMode] = useState(recovery ? "update" : "login"),
     [msg, setMsg] = useState(""),
+    [confirmationEmail, setConfirmationEmail] = useState(""),
     [busy, setBusy] = useState(false);
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setMsg("");
+    setConfirmationEmail("");
     const f = new FormData(e.currentTarget);
     try {
       let r;
@@ -48,11 +50,40 @@ function Welcome({ recovery, finish, selectCode, admin = false }) {
       if (r.error) throw r.error;
       if (mode === "reset") setMsg("Check your school email for a reset link.");
       if (mode === "update") finish();
-    } catch {
+    } catch (error) {
+      if (mode === "login" && error?.code === "email_not_confirmed") {
+        setConfirmationEmail(f.get("email").trim());
+        setMsg(
+          "Confirm your email using the link in your inbox, then sign in again.",
+        );
+        return;
+      }
       setMsg(
         mode === "login"
           ? "Unable to sign in. Check your email and password, then try again."
           : "Unable to complete the request. Try a fresh recovery link.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function resendConfirmation() {
+    setBusy(true);
+    setMsg("");
+    try {
+      const { error } = await db.auth.resend({
+        type: "signup",
+        email: confirmationEmail,
+        options: { emailRedirectTo: location.origin },
+      });
+      if (error) throw error;
+      setConfirmationEmail("");
+      setMsg("Confirmation email sent. Check your inbox and spam folder.");
+    } catch (error) {
+      setMsg(
+        error?.status === 429
+          ? "Please wait before requesting another confirmation email."
+          : "Could not resend the confirmation email. Try the original link or try again later.",
       );
     } finally {
       setBusy(false);
@@ -132,6 +163,12 @@ function Welcome({ recovery, finish, selectCode, admin = false }) {
                   name="email"
                   autoComplete="username"
                   placeholder="you@school.edu"
+                  onChange={() => {
+                    if (confirmationEmail) {
+                      setConfirmationEmail("");
+                      setMsg("");
+                    }
+                  }}
                   required
                 />
               </label>
@@ -174,11 +211,21 @@ function Welcome({ recovery, finish, selectCode, admin = false }) {
                       : "Save password"}
             </button>
           </form>
+          {mode === "login" && confirmationEmail && (
+            <button
+              className="link"
+              onClick={resendConfirmation}
+              disabled={busy}
+            >
+              Resend confirmation email
+            </button>
+          )}
           {mode !== "update" && (
             <button
               className="link"
               onClick={() => {
                 setMode(mode === "login" ? "reset" : "login");
+                setConfirmationEmail("");
                 setMsg("");
               }}
             >

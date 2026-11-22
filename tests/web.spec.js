@@ -28,6 +28,33 @@ test("school sign-in and platform admin are available on phone and desktop", asy
     await expect(page.getByLabel("School ID (optional)")).toHaveCount(0);
   }
 });
+test("unconfirmed owner can request a fresh confirmation email", async ({
+  page,
+}) => {
+  await page.route("**/auth/v1/token**", (route) =>
+    route.fulfill({
+      status: 400,
+      json: { error_code: "email_not_confirmed", msg: "Email not confirmed" },
+    }),
+  );
+  const resent = [];
+  await page.route("**/auth/v1/resend**", (route) => {
+    resent.push(route.request().postDataJSON());
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/?admin=1");
+  await page.getByLabel("Owner email").fill("owner@example.test");
+  await page.getByLabel("Password", { exact: true }).fill("test-password");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(page.getByRole("status")).toContainText("Confirm your email");
+  await page.getByRole("button", { name: "Resend confirmation email" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Confirmation email sent",
+  );
+  expect(resent).toEqual([
+    expect.objectContaining({ type: "signup", email: "owner@example.test" }),
+  ]);
+});
 test("account membership gates all school requests", async ({ page }) => {
   const calls = [];
   await page.route("**/rest/v1/rpc/*", (r) => {
