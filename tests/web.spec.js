@@ -47,13 +47,13 @@ test("account membership gates all school requests", async ({ page }) => {
   const calls = [];
   await page.route("**/rest/v1/rpc/*", (r) => {
     calls.push(r.request().url().split("/").pop());
-    return r.fulfill({ json: { school_id: null, role: null } });
+    return r.fulfill({ json: { owner: false, schools: [] } });
   });
   await session(page);
   await expect(
     page.getByRole("heading", { name: "Waiting for school access" }),
   ).toBeVisible();
-  expect(calls).toEqual(["mobile_context"]);
+  expect(calls).toEqual(["erp_web_entry"]);
 });
 test("changing children discards old records and access errors clear the workspace", async ({
   page,
@@ -66,7 +66,14 @@ test("changing children discards old records and access errors clear the workspa
   await page.route("**/rest/v1/rpc/*", async (r) => {
     const fn = r.request().url().split("/").pop();
     const p = r.request().postDataJSON();
-    if (fn === "mobile_context")
+    if (fn === "erp_web_entry")
+      return r.fulfill({
+        json: {
+          owner: false,
+          schools: [{ id: "school", name: "School", code: "SCH-1" }],
+        },
+      });
+    if (fn === "erp_school_context")
       return r.fulfill({
         json: { school_id: "school", role: "parent", children, invoices: [] },
       });

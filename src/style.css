@@ -637,3 +637,49 @@ h2,
     scroll-behavior: auto !important;
   }
 }
+
+.school-portal {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 0 1.5rem 3rem;
+}
+.portal-intro {
+  padding: 2rem;
+  background: var(--mint);
+  border-radius: 1.25rem;
+  margin: 1rem 0 2rem;
+}
+.portal-intro h1 {
+  margin: 0.7rem 0;
+  font-size: clamp(2rem, 5vw, 3.3rem);
+}
+.school-form {
+  max-width: 38rem;
+  padding: 1.3rem;
+  background: #f1f5ee;
+  border-radius: 1rem;
+  margin: 1rem 0;
+}
+.school-form h3 {
+  margin: 0 0 1rem;
+}
+.school-form fieldset {
+  display: grid;
+  gap: 0.25rem;
+}
+.access-row {
+  flex-wrap: wrap;
+}
+.access-row > div {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 0.7rem 0;
+}
+.signin > .link + .link {
+  margin-left: 1rem;
+}

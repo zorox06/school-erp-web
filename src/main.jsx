@@ -1,18 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Eye, EyeOff, Compass, LockKeyhole, Mail } from "lucide-react";
+import { SchoolPortal } from "./SchoolPortal";
 import Campus from "./Campus";
 import Desk from "./Desk";
-import { db, rpc, readable } from "./backend";
+import { db } from "./backend";
 import { sampleContext } from "./demo";
 import "./style.css";
-export const Brand = () => (
-  <div className="brand">
-    <img src="/mark.svg" alt="" />
-    schoolday
-  </div>
-);
-function Welcome({ preview, recovery, finish }) {
+import { Brand } from "./Brand";
+function Welcome({ preview, recovery, finish, selectCode }) {
   const [show, setShow] = useState(false),
     [mode, setMode] = useState(recovery ? "update" : "login"),
     [msg, setMsg] = useState(""),
@@ -30,11 +26,27 @@ function Welcome({ preview, recovery, finish }) {
         });
       else if (mode === "update")
         r = await db.auth.updateUser({ password: f.get("password") });
-      else
+      else if (mode === "register") {
+        r = await db.auth.signUp({
+          email: f.get("email").trim(),
+          password: f.get("password"),
+          options: { emailRedirectTo: location.origin },
+        });
+        if (!r.error)
+          setMsg(
+            "Check your email to confirm your account, then sign in and activate your school invitation.",
+          );
+      } else {
+        selectCode?.(
+          String(f.get("school_code") || "")
+            .trim()
+            .toUpperCase(),
+        );
         r = await db.auth.signInWithPassword({
           email: f.get("email").trim(),
           password: f.get("password"),
         });
+      }
       if (r.error) throw r.error;
       if (mode === "reset") setMsg("Check your school email for a reset link.");
       if (mode === "update") finish();
@@ -82,16 +94,30 @@ function Welcome({ preview, recovery, finish }) {
               ? "Welcome back"
               : mode === "reset"
                 ? "Reset your password"
-                : "Choose a password"}
+                : mode === "register"
+                  ? "Create your account"
+                  : "Choose a password"}
           </h2>
           <p>
             {mode === "login"
               ? "Sign in with the account your school gave you."
               : mode === "reset"
                 ? "Enter your school email to receive a reset link."
-                : "Enter your new password to continue."}
+                : mode === "register"
+                  ? "Use the email on your school invitation."
+                  : "Enter your new password to continue."}
           </p>
           <form onSubmit={submit}>
+            {mode === "login" && (
+              <label>
+                School ID (optional)
+                <input
+                  name="school_code"
+                  placeholder="SCH-100001"
+                  autoCapitalize="characters"
+                />
+              </label>
+            )}
             {mode !== "update" && (
               <label>
                 School email
@@ -112,10 +138,12 @@ function Welcome({ preview, recovery, finish }) {
                     type={show ? "text" : "password"}
                     name="password"
                     autoComplete={
-                      mode === "update" ? "new-password" : "current-password"
+                      ["register", "update"].includes(mode)
+                        ? "new-password"
+                        : "current-password"
                     }
                     required
-                    minLength={mode === "update" ? 8 : 1}
+                    minLength={["register", "update"].includes(mode) ? 8 : 1}
                   />
                   <button
                     aria-label={show ? "Hide password" : "Show password"}
@@ -135,7 +163,9 @@ function Welcome({ preview, recovery, finish }) {
                   ? "Sign in"
                   : mode === "reset"
                     ? "Send reset link"
-                    : "Save password"}
+                    : mode === "register"
+                      ? "Create account"
+                      : "Save password"}
             </button>
           </form>
           {mode !== "update" && (
@@ -147,6 +177,17 @@ function Welcome({ preview, recovery, finish }) {
               }}
             >
               {mode === "login" ? "Forgot password?" : "Back to sign in"}
+            </button>
+          )}
+          {mode === "login" && (
+            <button
+              className="link"
+              onClick={() => {
+                setMsg("");
+                setMode("register");
+              }}
+            >
+              First time? Create an account
             </button>
           )}
           {mode === "login" && (
@@ -164,54 +205,12 @@ function Welcome({ preview, recovery, finish }) {
     </main>
   );
 }
-function Live({ user }) {
-  const [state, setState] = useState({}),
-    [retry, setRetry] = useState(0);
-  useEffect(() => {
-    const ctrl = new AbortController();
-    setState({});
-    rpc("mobile_context", {}, ctrl.signal)
-      .then((ctx) => {
-        if (!ctrl.signal.aborted) setState({ ctx });
-      })
-      .catch((e) => {
-        if (!ctrl.signal.aborted) setState({ error: readable(e) });
-      });
-    return () => ctrl.abort();
-  }, [user, retry]);
-  if (
-    state.ctx?.school_id &&
-    ["admin", "principal", "teacher", "student", "parent"].includes(
-      state.ctx.role,
-    )
-  )
-    return <Desk ctx={state.ctx} exit={() => logout()} />;
-  return (
-    <main className="gate">
-      <Brand />
-      <h1>
-        {state.error
-          ? "Workspace unavailable"
-          : state.ctx
-            ? "Waiting for school access"
-            : "Opening your workspace…"}
-      </h1>
-      <p>
-        {state.error ||
-          (state.ctx
-            ? "Ask the school office to link your account to a school and role."
-            : "")}
-      </p>
-      <button onClick={() => setRetry((x) => x + 1)}>Check again</button>
-      <button onClick={logout}>Sign out</button>
-    </main>
-  );
-}
 async function logout() {
   const { error } = await db.auth.signOut({ scope: "local" });
   if (error) alert("Sign-out could not finish. Please try again.");
 }
 function App() {
+  const [code, setCode] = useState("");
   const [user, setUser] = useState(undefined),
     [demo, setDemo] = useState(false),
     [recovery, setRecovery] = useState(false);
@@ -245,9 +244,9 @@ function App() {
         }}
       />
     );
-  if (user) return <Live key={user} user={user} />;
+  if (user) return <SchoolPortal key={user} loginCode={code} exit={logout} />;
   if (demo)
     return <Desk demo ctx={sampleContext} exit={() => setDemo(false)} />;
-  return <Welcome preview={() => setDemo(true)} />;
+  return <Welcome selectCode={setCode} preview={() => setDemo(true)} />;
 }
 createRoot(document.querySelector("#root")).render(<App />);

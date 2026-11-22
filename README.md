@@ -19,6 +19,28 @@ The tracked file `src/backend.public.json` contains the public endpoint and publ
 
 Browser sessions are scoped to the tab. The PKCE password-recovery verifier is shared between same-origin tabs so an email link can open separately. School data is held in memory. Attachments use the shared private storage reservation, finalization and authorized download functions. Server-side permissions govern every live operation.
 
+## Open the first school
+
+1. Apply the Flutter repository's migrations through `202611220001_school_access.sql` to the shared database in order. Existing schools receive IDs automatically. Existing school-level admins keep their current school scope.
+2. Enable email/password signup and email confirmation in Supabase Auth. Configure a delivery provider and allow the website origin for confirmation and its recovery URL for password resets. Create and confirm your own account. In the Supabase dashboard, verify its user UUID and email.
+3. From a trusted database operator session, run the following once with your verified UUID. Check that it returns your UUID. This account can administer every school.
+
+   ```sql
+   insert into public.erp_platform_owners(user_id)
+   select id from auth.users
+   where id = '<your verified account UUID>'::uuid and email_confirmed_at is not null
+   on conflict do nothing
+   returning user_id;
+   ```
+
+4. Sign in and use **Register a school**. Each school gets its own ID, such as `SCH-100001`. In **Classes & students**, open **Manage class register** to create classes and enrol students.
+5. Open **Member access**, enter a person's email and choose Principal, Teacher or Family. Privately give that person the website address, school ID and one-time activation key. The key expires after seven days. Issuing a new key for the same email and school invalidates the previous one.
+6. The recipient creates and confirms a personal account or signs into an existing one. From the school picker, choose **Use an invitation**, enter the school ID, key and name, then activate. A person who already has a school can reach the picker using **Switch school**.
+7. In **Member access**, use **Assign classes** for each teacher and **Link children** for each family. Principals immediately have access to their school's classes and student register. Teachers can teach several classes and can be designated class teacher for individual classes. A class teacher can open a student's family contacts, marks, attendance, leave history and fees. A family can switch between its linked children.
+8. Use **Revoke access** or **Restore access** on a member, or **Cancel invitation** before activation. Revocation applies to subsequent authorized requests for that school. Restore reactivates the same membership and its current assignments. Previously downloaded files remain on the recipient's device. Changing a person's role requires revoking the previous role and issuing a new invitation.
+
+The website lets a person select among all their active schools. The existing mobile app shares accounts, memberships and records and opens its default active school. Invitations and school administration are web workflows.
+
 ## Workflows
 
 - View the daily planner, timetable, notices and class assignments. Switch linked students in the family workspace.
@@ -28,7 +50,7 @@ Browser sessions are scoped to the tab. The PKCE password-recovery verifier is s
 - View linked fee statements. Amounts appear when supplied by the school record.
 - Principals and admins can inspect school coverage and audit events, mark staff attendance, assign substitutes and publish emergency notices.
 
-The browser requires connectivity for school records. Mobile offline queues, biometric report locking, native widgets, camera scanning and mobile push delivery remain device-specific. The web app inherits the mobile backend's provisioning process and initial workspace result limits. It supports additional pages for learning, attendance, notices, conversations, message history and the audit log.
+The browser requires connectivity for school records. Mobile offline queues, biometric report locking, native widgets, camera scanning and mobile push delivery remain device-specific. The web app supports additional pages for the student register, learning, attendance, notices, conversations, message history and the audit log.
 
 ## Production hosting
 
@@ -42,7 +64,7 @@ The included server serves the compiled `dist` directory on `127.0.0.1:4173`. Co
 
 Before opening the site to a school:
 
-1. Verify that the configured shared Supabase project resolves and that its Auth health endpoint responds. The endpoint checked during initial implementation failed DNS resolution. Check the project status in the owning Supabase account.
+1. Verify that the intended shared Supabase project resolves and its Auth health endpoint responds.
 2. Verify that the mobile repository's migrations and private storage policies are installed on the intended project. Configure the website's HTTPS password recovery URL, ending in `/?recovery=1`, in Supabase Auth's allowed redirects. Preserve the existing mobile redirect settings.
 3. Provision a staging school with linked teacher and guardian accounts. Sign into a browser and a physical phone. Publish homework on the web, refresh on the phone, submit an attachment there, and review the submission on the web. Repeat with a second child and verify the correct records appear after switching.
 4. Verify the school's email recovery and mobile alert delivery. Production notification transport, backups and service monitoring belong to the shared backend and hosting environment.

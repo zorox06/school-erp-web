@@ -2,6 +2,8 @@ import { closed, statementAmount, outstandingFees } from "./fees.js";
 import React, { useState, useEffect, useRef } from "react";
 import {
   LayoutDashboard,
+  Users,
+  KeyRound,
   NotebookPen,
   LibraryBig,
   CalendarDays,
@@ -23,13 +25,17 @@ import {
   Check,
   Files as FilesIcon,
 } from "lucide-react";
-import { Brand } from "./main";
+import { Brand } from "./Brand";
 import { workspace, rpc, readable } from "./backend";
 import { sample } from "./demo";
 import { Modal, Editor, Files } from "./Actions";
+import { SchoolDirectory } from "./SchoolDirectory";
+import SchoolAccess from "./SchoolAccess";
 import Campus from "./Campus";
 import { Leadership } from "./Leadership";
 const pages = {
+  directory: ["Classes & students", Users],
+  access: ["Member access", KeyRound],
   overview: ["Overview", LayoutDashboard],
   leadership: ["School overview", School],
   timetable: ["Timetable", CalendarDays],
@@ -92,7 +98,11 @@ const meta = (r) =>
     .filter(Boolean)
     .join(" � ");
 export default function Desk(props) {
-  const [child, setChild] = useState(props.ctx.children?.[0]?.id || null);
+  const [child, setChild] = useState(
+    ["parent", "student"].includes(props.ctx.role)
+      ? props.ctx.children?.[0]?.id || null
+      : null,
+  );
   return (
     <Board
       key={child || "staff"}
@@ -102,7 +112,15 @@ export default function Desk(props) {
     />
   );
 }
-function Board({ ctx, child, setChild, demo = false, exit }) {
+function Board({
+  ctx: initialContext,
+  child,
+  setChild,
+  demo = false,
+  exit,
+  switchSchool,
+  reloadContext,
+}) {
   const [page, setPage] = useState("overview"),
     [nav, setNav] = useState(false),
     [work, setWork] = useState(demo ? sample : null),
@@ -113,6 +131,7 @@ function Board({ ctx, child, setChild, demo = false, exit }) {
     [item, setItem] = useState(null),
     [editor, setEditor] = useState(null),
     [note, setNote] = useState("");
+  const ctx = work?.context || initialContext;
   const staff = ["teacher", "principal", "admin"].includes(ctx.role),
     last = useRef(0);
   const renew = () => setRefresh((v) => v + 1);
@@ -122,16 +141,31 @@ function Board({ ctx, child, setChild, demo = false, exit }) {
     setBusy(true);
     setError("");
     (async () => {
-      const fresh = await rpc("mobile_context", {}, ctrl.signal);
+      const fresh = await rpc(
+        "erp_school_context",
+        { p_school: initialContext.school_id },
+        ctrl.signal,
+      );
       if (
-        fresh.school_id !== ctx.school_id ||
-        fresh.role !== ctx.role ||
-        (child && !fresh.children.some((c) => c.id === child))
+        fresh.school_id !== initialContext.school_id ||
+        fresh.role !== initialContext.role ||
+        fresh.platform_owner !== initialContext.platform_owner
       )
         throw { code: "42501" };
+      if (ctrl.signal.aborted) return;
+      if (
+        ["parent", "student"].includes(fresh.role) &&
+        !fresh.children.some((c) => c.id === child)
+      ) {
+        const nextChild = fresh.children[0]?.id || null;
+        if (nextChild !== child) {
+          setChild(nextChild);
+          return;
+        }
+      }
       const next = await workspace(fresh, child, ctrl.signal);
       if (!ctrl.signal.aborted) {
-        setWork(next);
+        setWork({ ...next, context: fresh });
         last.current = Date.now();
       }
     })()
@@ -147,7 +181,7 @@ function Board({ ctx, child, setChild, demo = false, exit }) {
         if (!ctrl.signal.aborted) setBusy(false);
       });
     return () => ctrl.abort();
-  }, [ctx, child, demo, refresh]);
+  }, [initialContext, child, demo, refresh, setChild]);
   useEffect(() => {
     if (demo) return;
     function sync() {
@@ -229,11 +263,16 @@ function Board({ ctx, child, setChild, demo = false, exit }) {
         </button>
         <nav aria-label="Workspace">
           {Object.keys(pages)
+            .filter((p) => p !== "access" || (!demo && ctx.platform_owner))
+            .filter((p) => p !== "directory" || (!demo && staff))
             .filter(
               (p) =>
                 p !== "leadership" || ["principal", "admin"].includes(ctx.role),
             )
-            .filter((p) => p !== "invoices" || ctx.role === "parent")
+            .filter(
+              (p) =>
+                p !== "invoices" || ["parent", "student"].includes(ctx.role),
+            )
             .map(button)}
         </nav>
         <button className="exit" onClick={exit}>
@@ -252,9 +291,13 @@ function Board({ ctx, child, setChild, demo = false, exit }) {
           </button>
           <School size={19} />
           <strong>{ctx.school_name || "School workspace"}</strong>
+          {ctx.school_code && <small>{ctx.school_code}</small>}
+          {switchSchool && (
+            <button onClick={switchSchool}>Switch school</button>
+          )}
           {demo && <span className="pill">Sample workspace</span>}
           <span className="grow" />
-          {ctx.children?.length > 0 && (
+          {work && !staff && ctx.children?.length > 0 && (
             <select
               aria-label="Selected student"
               value={child || ""}
@@ -275,7 +318,10 @@ function Board({ ctx, child, setChild, demo = false, exit }) {
           <header className="pagehead">
             <div>
               <small>
-                {ctx.role.charAt(0).toUpperCase() + ctx.role.slice(1)} workspace
+                {["student", "parent"].includes(ctx.role)
+                  ? "Family"
+                  : ctx.role.charAt(0).toUpperCase() + ctx.role.slice(1)}{" "}
+                workspace
               </small>
               <h1>{page === "overview" ? "Day planner" : pages[page][0]}</h1>
             </div>
@@ -286,6 +332,12 @@ function Board({ ctx, child, setChild, demo = false, exit }) {
               </button>
             )}
           </header>
+          {work && !staff && !child && (
+            <p className="banner">
+              Your family account is active. Ask your school administrator to
+              link your child to see their records.
+            </p>
+          )}
           {note && (
             <p role="status" className="banner">
               {note}
@@ -294,7 +346,20 @@ function Board({ ctx, child, setChild, demo = false, exit }) {
           {error && <p role="alert">{error}</p>}
           {!work && !error && <p role="status">Loading your school records�</p>}
           {work &&
-            (page === "overview" ? (
+            (page === "directory" ? (
+              <SchoolDirectory
+                key={
+                  ctx.role === "teacher"
+                    ? JSON.stringify(ctx.classes)
+                    : ctx.school_id
+                }
+                refresh={refresh}
+                ctx={ctx}
+                onRefresh={reloadContext}
+              />
+            ) : page === "access" ? (
+              <SchoolAccess refreshVersion={refresh} ctx={ctx} />
+            ) : page === "overview" ? (
               <>
                 <section className="dayHero">
                   <div>
