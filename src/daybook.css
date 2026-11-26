@@ -1,0 +1,586 @@
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("/InstrumentSerif-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+.school-desk {
+  --ink: #1b2941;
+  --pine: #324e79;
+  --paper: #faf8f2;
+  --line: #dbdcd8;
+  --muted: #546176;
+  --mint: #e6eaf3;
+  color: var(--ink);
+  background: var(--paper);
+}
+.daybook-sections h2 {
+  font:
+    400 2rem/1.12 "Instrument Serif",
+    Georgia,
+    serif;
+}
+.daybook-sections p {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  color: var(--muted);
+}
+.daybook-agenda {
+  animation: daybook-agenda-in 0.32s ease-out;
+}
+@keyframes daybook-agenda-in {
+  from {
+    opacity: 0.4;
+    transform: translateY(0.4rem);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pagehead.daybook-heading h1 {
+  font:
+    400 clamp(3rem, 6vw, 5rem)/1.02 "Instrument Serif",
+    Georgia,
+    serif;
+  color: #182d50;
+  letter-spacing: -0.025em;
+}
+.daybook-cover {
+  overflow: hidden;
+  border-radius: 8px;
+  background: #182d50;
+}
+.daybook-print {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(18px, 3vw, 40px);
+  background: #c9d6f4;
+}
+.daybook-print::before {
+  content: "";
+  position: absolute;
+  inset: 0 -2% 0 0;
+  z-index: -2;
+  background: url("/daybook-campus.webp") right 16% / auto max(150%, 44vw)
+    no-repeat;
+  transform: translateX(calc(var(--day-index) * 0.28%));
+  transition: transform 0.48s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.daybook-print::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    90deg,
+    #c9d6f4 8%,
+    #c9d6f4ef 24%,
+    transparent 58%
+  );
+}
+.daybook-date {
+  color: #182d50;
+}
+.daybook-date > span {
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.daybook-number {
+  overflow: hidden;
+}
+.daybook-number strong {
+  display: block;
+  font:
+    400 clamp(5.5rem, 9vw, 9rem)/1 "Instrument Serif",
+    Georgia,
+    serif;
+  animation: daybook-turn 0.45s cubic-bezier(0.18, 0.8, 0.18, 1);
+}
+@keyframes daybook-turn {
+  from {
+    transform: translateY(65%);
+    opacity: 0.15;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.daybook-date b {
+  font-size: 1.1rem;
+}
+.daybook-week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  position: relative;
+}
+.daybook-week::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 5px;
+  bottom: 5px;
+  width: calc(100% / 7);
+  border-inline: 3px solid #182d50;
+  box-sizing: border-box;
+  border-radius: 6px;
+  background: #ffb390;
+  transform: translateX(calc(var(--day-index) * 100%));
+  transition: transform 0.48s cubic-bezier(0.16, 0.84, 0.12, 1);
+}
+.daybook-week button {
+  z-index: 1;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  color: #fff;
+  display: grid;
+  justify-content: center;
+  gap: 0;
+  padding: 8px 0;
+  min-width: 0;
+}
+.daybook-week button span {
+  font-size: 0.72rem;
+}
+.daybook-week button[aria-pressed="true"] {
+  color: #182d50;
+}
+.daybook-week button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .daybook-agenda {
+    animation: none;
+  }
+  .daybook-week::before,
+  .daybook-print::before {
+    transition: none;
+  }
+  .daybook-number strong {
+    animation: none;
+  }
+}
+.school-office {
+  max-width: 48rem;
+}
+.school-office h2 {
+  font:
+    400 2rem/1.12 "Instrument Serif",
+    Georgia,
+    serif;
+  margin: 1.4rem 0 0.65rem;
+}
+.office-register {
+  display: grid;
+  gap: 0.25rem;
+  border-top: 1px solid var(--line);
+  padding: 0.85rem 0 1rem;
+}
+.office-register strong {
+  font:
+    400 3.75rem/1.05 "Instrument Serif",
+    Georgia,
+    serif;
+}
+.office-register p {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+}
+.school-office .office-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  text-align: start;
+  padding: 1rem 0.25rem;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+.office-row b {
+  flex: 1;
+}
+.office-row span {
+  color: var(--muted);
+}
+.office-row svg {
+  width: 19px;
+  flex: none;
+}
+.office-row[aria-expanded="true"] svg:last-child {
+  transform: rotate(90deg);
+}
+.school-office #office-history {
+  padding: 0 0.5rem 1rem 2.25rem;
+}
+.school-desk .platform-entry {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border-top: 1px solid var(--line);
+  color: var(--pine);
+  font-weight: 700;
+}
+.school-desk.blueprint-shell {
+  --paper: #fff;
+  --canvas: #f3f5f4;
+  --ink: #0e221d;
+  --muted: #3e544d;
+  --pine: #136f5e;
+  --line: #d4dfd8;
+  --mint: #ddede6;
+  --forest: #124d42;
+  grid-template-columns: 176px minmax(0, 1fr);
+  background: var(--canvas);
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.blueprint-shell aside {
+  display: flex;
+  background: var(--forest);
+  color: #fff;
+  padding: 18px 10px;
+}
+.blueprint-shell aside .brand {
+  color: white;
+}
+.blueprint-shell aside nav button {
+  color: #eaf5f0;
+  min-height: 48px;
+}
+.blueprint-shell aside nav button.active,
+.blueprint-shell aside nav button:hover {
+  background: #286753;
+  color: white;
+}
+.blueprint-shell article {
+  width: 100%;
+  max-width: 1280px;
+}
+.blueprint-shell .pagehead h1,
+.blueprint-shell .school-office h2,
+.blueprint-shell .daybook-sections h2 {
+  font-family: Manrope, sans-serif;
+  font-weight: 800;
+  color: var(--ink);
+  letter-spacing: -0.035em;
+}
+.blueprint-shell .pagehead h1 {
+  font-size: clamp(28px, 3vw, 42px);
+}
+.blueprint-shell .school-office h2,
+.blueprint-shell .daybook-sections h2 {
+  font-size: 20px;
+}
+.blueprint-shell .school-office {
+  max-width: 850px;
+}
+.blueprint-shell .top {
+  background: var(--paper);
+}
+.blueprint-shell .top button,
+.blueprint-shell .top select,
+.blueprint-shell .pagehead button {
+  background: var(--paper);
+  border-color: var(--line);
+}
+.blueprint-shell .daybook-print,
+.blueprint-shell .pulse-hero {
+  background: var(--forest);
+  color: white;
+  padding: clamp(18px, 3vw, 32px);
+}
+.blueprint-shell .daybook-print::before,
+.blueprint-shell .daybook-print::after {
+  display: none;
+}
+.blueprint-shell .daybook-date strong {
+  display: block;
+  font:
+    800 clamp(24px, 3.4vw, 39px)/1.2 Manrope,
+    sans-serif;
+  color: white;
+}
+.blueprint-shell .daybook-week,
+.blueprint-shell .daybook-cover {
+  background: var(--forest);
+}
+.blueprint-shell .daybook-week::before {
+  background: #d2eee1;
+  border-color: var(--forest);
+}
+.blueprint-shell .daybook-week button[aria-pressed="true"] {
+  color: #0e221d;
+}
+.blueprint-shell .pulse-hero {
+  display: grid;
+  gap: 0.4rem;
+  border-radius: 18px;
+}
+.pulse-hero strong {
+  font-size: clamp(38px, 4vw, 52px);
+  line-height: 1.1;
+}
+.pulse-hero p {
+  margin: 0;
+  color: #e2efe9;
+  border: 0;
+}
+.pulse-hero progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #a1d5b9;
+}
+.blueprint-shell .workspace-sections {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+  margin: 0 0 1rem;
+  padding: 4px;
+}
+.blueprint-shell .workspace-sections button {
+  white-space: nowrap;
+  border-color: var(--line);
+  background: var(--paper);
+}
+.blueprint-shell .workspace-sections button.active {
+  background: var(--mint);
+  color: var(--ink);
+}
+.workspace-panes {
+  display: grid;
+  grid-template-columns: minmax(230px, 0.9fr) minmax(0, 1.3fr);
+  gap: 16px;
+  align-items: start;
+}
+.workspace-detail {
+  background: var(--paper);
+  padding: 20px;
+  border-radius: 14px;
+  min-height: 280px;
+}
+@media (min-width: 600px) and (max-width: 949px) {
+  .school-desk.blueprint-shell {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+  .blueprint-shell aside .brand {
+    display: none;
+  }
+  .blueprint-shell aside nav button {
+    flex-direction: column;
+    font-size: 0.72rem;
+    gap: 3px;
+    justify-content: center;
+    padding: 0.6rem 0;
+  }
+}
+@media (max-width: 599px) {
+  .school-desk.blueprint-shell {
+    display: block;
+    padding-bottom: calc(68px + env(safe-area-inset-bottom));
+  }
+  .shell.blueprint-shell aside {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    height: auto;
+    z-index: 4;
+    display: block;
+    background: var(--forest);
+    padding: 3px 3px calc(3px + env(safe-area-inset-bottom));
+  }
+  .blueprint-shell aside .brand {
+    display: none;
+  }
+  .blueprint-shell aside nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .blueprint-shell aside nav button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px;
+    font-size: 0.74rem;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .school-desk.blueprint-shell {
+    color-scheme: dark;
+    --canvas: #0e1916;
+    --paper: #162621;
+    --ink: #edf3f0;
+    --muted: #a8bdb5;
+    --pine: #4cc2a8;
+    --line: #375046;
+    --mint: #203d33;
+  }
+  .blueprint-shell
+    :is(
+      input,
+      select,
+      textarea,
+      button,
+      .record,
+      .modal,
+      .empty,
+      .detail,
+      .banner,
+      .notice,
+      .lesson,
+      .avatar
+    ) {
+    color: var(--ink);
+    background-color: var(--paper);
+    border-color: var(--line);
+  }
+  .blueprint-shell .daybook-week button {
+    background: transparent;
+    color: white;
+  }
+  .blueprint-shell .office-row {
+    color: var(--ink);
+  }
+}
+
+.school-desk.blueprint-shell aside {
+  background: var(--forest);
+  border-color: var(--forest);
+}
+.school-desk.blueprint-shell aside nav button {
+  background: transparent;
+  color: white;
+}
+.school-desk.blueprint-shell aside nav button[aria-current="page"] {
+  background: #c5e5d6;
+  color: #0e3027;
+}
+.blueprint-shell .pulse-summary,
+.blueprint-shell .pulse-periods {
+  min-width: 0;
+}
+.blueprint-shell .pulse-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 184px;
+}
+.blueprint-shell .pulse-hero strong {
+  font-size: clamp(3rem, 5.2vw, 4.5rem);
+  letter-spacing: -0.065em;
+  line-height: 1.08;
+  margin: 8px 0;
+}
+.blueprint-shell .pulse-hero progress {
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  height: 6px;
+  background: #34675b;
+  overflow: hidden;
+  max-width: 100%;
+}
+.pulse-hero progress::-webkit-progress-bar {
+  background: #34675b;
+}
+.pulse-hero progress::-webkit-progress-value {
+  background: #b6e2c9;
+}
+.pulse-periods .record {
+  display: grid;
+  grid-template-columns: 6em 1fr auto;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+}
+.pulse-periods time {
+  white-space: nowrap;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.pulse-periods .cover-state {
+  border-radius: 12px;
+  padding: 4px 9px;
+  background: var(--mint);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.pulse-periods .cover-state.needed {
+  background: #f9efda;
+  color: #674306;
+}
+@media (min-width: 950px) {
+  .blueprint-shell .school-office {
+    max-width: none;
+  }
+  .blueprint-shell .pulse-summary {
+    display: grid;
+    grid-template-columns: minmax(240px, 0.8fr) minmax(280px, 1.2fr);
+    gap: 28px;
+    align-items: stretch;
+    margin: 0 0 26px;
+  }
+  .blueprint-shell .pulse-summary h2 {
+    margin-top: 0;
+  }
+}
+@media (max-width: 599px) {
+  .blueprint-shell .pulse-hero {
+    min-height: 150px;
+  }
+  .pulse-periods .record {
+    grid-template-columns: 5.7em 1fr;
+    row-gap: 3px;
+  }
+  .pulse-periods .record time {
+    grid-row: span 2;
+    align-self: start;
+    padding-top: 3px;
+  }
+  .pulse-periods .cover-state {
+    justify-self: start;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pulse-summary,
+  .pulse-periods {
+    animation: pulse-enter 0.32s ease-out both;
+  }
+  .pulse-periods {
+    animation-delay: 0.07s;
+  }
+  .pulse-hero progress::-webkit-progress-value {
+    transform-origin: left;
+    animation: coverage-fill 0.48s ease-out both;
+  }
+  @keyframes pulse-enter {
+    from {
+      opacity: 0;
+      transform: translateY(7px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes coverage-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+}
+
+@media(min-width:950px){.school-desk.blueprint-shell aside .brand{font-size:1.23rem;gap:.45rem;padding-inline:3px}.school-desk.blueprint-shell aside .brand img{width:1.9rem}}

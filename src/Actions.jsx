@@ -38,6 +38,7 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
     [error, setError] = useState(""),
     token = useRef({}),
     [roster, setRoster] = useState([]),
+    formRef = useRef(null),
     [classId, setClassId] = useState(ctx.classes?.[0]?.id || "");
   const school = ctx.school_id,
     classes = (ctx.classes || []).map((c) => [c.id, c.title]),
@@ -214,7 +215,7 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
       for (const k of ["due_at", "date", "exam_at"])
         if (p[k]) p[k] = new Date(p[k]).toISOString();
       if (kind === "homework" || kind === "worksheet") {
-        p.class_ids = [p.class_id];
+        p.class_ids = f.getAll("class_id");
         delete p.class_id;
       }
       if (kind === "submission")
@@ -288,14 +289,53 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
     }
   }
   return (
-    <form onSubmit={submit}>
+    <form ref={formRef} onSubmit={submit}>
       <fieldset disabled={busy}>
+        {["homework", "worksheet"].includes(kind) &&
+          work[kind === "worksheet" ? "worksheets" : "homework"]?.length >
+            0 && (
+            <label>
+              Copy previous assignment
+              <select
+                defaultValue=""
+                onChange={(e) => {
+                  const row = work[
+                    kind === "worksheet" ? "worksheets" : "homework"
+                  ].find((r) => r.id === e.target.value);
+                  if (row) {
+                    formRef.current.elements.title.value = row.title || "";
+                    formRef.current.elements.body.value =
+                      row.body || row.description || "";
+                  }
+                }}
+              >
+                <option value="">Choose previous work</option>
+                {work[kind === "worksheet" ? "worksheets" : "homework"].map(
+                  (row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.title}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+          )}
         {spec[kind].map(({ name, label, type, options }) => (
           <label key={name}>
             {label}
             {type === "select" ? (
               <select
                 name={name}
+                multiple={
+                  name === "class_id" &&
+                  ["homework", "worksheet"].includes(kind)
+                }
+                defaultValue={
+                  name === "class_id" &&
+                  ["homework", "worksheet"].includes(kind)
+                    ? [classId]
+                    : undefined
+                }
                 required={!label.includes("optional")}
                 onChange={(e) => {
                   if (name === "class_id") setClassId(e.target.value);

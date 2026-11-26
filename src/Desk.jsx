@@ -28,12 +28,13 @@ import { Brand } from "./Brand";
 import { workspace, rpc, readable } from "./backend";
 import { Modal, Editor, Files } from "./Actions";
 import { SchoolDirectory } from "./SchoolDirectory";
-import Campus from "./Campus";
-import { Leadership } from "./Leadership";
+import { DaybookCover } from "./DaybookCover";
+import { FamilyBrief } from "./FamilyBrief";
+import { Leadership, CoverPicker } from "./Leadership";
 const pages = {
+  overview: ["Daybook", LayoutDashboard],
+  leadership: ["School office", School],
   directory: ["Classes & students", Users],
-  overview: ["Overview", LayoutDashboard],
-  leadership: ["School overview", School],
   timetable: ["Timetable", CalendarDays],
   homework: ["Homework", NotebookPen],
   worksheets: ["Worksheets", LibraryBig],
@@ -46,6 +47,64 @@ const pages = {
   leaves: ["Leave requests", CalendarClock],
   invoices: ["Fees", ReceiptText],
 };
+function destinations(role) {
+  if (["principal", "admin"].includes(role))
+    return [
+      ["Pulse", LayoutDashboard, ["leadership"]],
+      [
+        "Campus",
+        School,
+        [
+          "directory",
+          "timetable",
+          "homework",
+          "worksheets",
+          "assessments",
+          "grades",
+          "submissions",
+        ],
+      ],
+      ["Comms", MessagesSquare, ["notices", "conversations"]],
+      ["People", Users, ["attendance", "leaves"]],
+    ];
+  if (role === "teacher")
+    return [
+      ["Today", CalendarDays, ["overview", "timetable", "notices"]],
+      [
+        "Classes",
+        Users,
+        [
+          "directory",
+          "attendance",
+          "homework",
+          "worksheets",
+          "submissions",
+          "leaves",
+        ],
+      ],
+      ["Inbox", MessagesSquare, ["conversations"]],
+      ["Marks", GraduationCap, ["assessments", "grades"]],
+    ];
+  return [
+    ["Today", CalendarDays, ["overview", "timetable"]],
+    [
+      "Learning",
+      BookOpen,
+      ["homework", "worksheets", "assessments", "grades", "submissions"],
+    ],
+    [
+      "School",
+      School,
+      [
+        "notices",
+        "attendance",
+        "leaves",
+        ...(role === "parent" ? ["invoices"] : []),
+      ],
+    ],
+    ["Inbox", MessagesSquare, ["conversations"]],
+  ];
+}
 const forms = {
   emergency: "Publish emergency notice",
   staff_attendance: "Record teacher attendance",
@@ -116,7 +175,7 @@ function Board({
   switchSchool,
   reloadContext,
 }) {
-  const [page, setPage] = useState("overview"),
+  const [page, setPage] = useState(destinations(initialContext.role)[0][2][0]),
     [nav, setNav] = useState(false),
     [work, setWork] = useState(null),
     [error, setError] = useState(""),
@@ -125,10 +184,47 @@ function Board({
     [search, setSearch] = useState(""),
     [item, setItem] = useState(null),
     [editor, setEditor] = useState(null),
+    [cover, setCover] = useState(null),
     [note, setNote] = useState("");
   const ctx = work?.context || initialContext;
   const staff = ["teacher", "principal", "admin"].includes(ctx.role),
     last = useRef(0);
+  const groups = destinations(ctx.role);
+  const current = groups.find((g) => g[2].includes(page)) || groups[0];
+  const [wide, setWide] = useState(
+    () => matchMedia("(min-width:950px)").matches,
+  );
+  useEffect(() => {
+    const m = matchMedia("(min-width:950px)");
+    const resize = () => setWide(m.matches);
+    m.addEventListener("change", resize);
+    return () => m.removeEventListener("change", resize);
+  }, []);
+  const split =
+    wide &&
+    ["notices", "conversations", "assessments", "grades"].includes(page);
+  const shortcuts = ["principal", "admin"].includes(ctx.role)
+    ? [
+        ["Emergency broadcast", "emergency"],
+        ["Assign substitute", "cover"],
+        ["Approve leave", null, "leaves"],
+      ]
+    : staff
+      ? [
+          ["Take attendance", "attendance"],
+          ["Assign homework", "homework"],
+          ["Attach worksheet", "worksheet"],
+        ]
+      : ctx.role === "parent"
+        ? [
+            ["Apply for leave", "leave"],
+            ["Message teacher", "message"],
+            ["Switch child", null, "child"],
+          ]
+        : [
+            ["Submit homework", null, "homework"],
+            ["View exam countdown", null, "assessments"],
+          ];
   const renew = () => setRefresh((v) => v + 1);
   useEffect(() => {
     const ctrl = new AbortController();
@@ -214,9 +310,22 @@ function Board({
     setItem(r);
     setSearch("");
   };
-  const today = (work?.timetable || [])
+  const now = new Date();
+  const monday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - ((now.getDay() + 6) % 7),
+  );
+  const week = Array.from(
+    { length: 7 },
+    (_, i) =>
+      new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i),
+  );
+  const [chosenDay, setChosenDay] = useState(null);
+  const day = week.find((d) => d.getTime() === chosenDay) || now;
+  const dailyLessons = (work?.timetable || [])
     .filter(
-      (r) => new Date(r.date).toDateString() === new Date().toDateString(),
+      (r) => r.date && new Date(r.date).toDateString() === day.toDateString(),
     )
     .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
   function saved() {
@@ -241,45 +350,60 @@ function Board({
     );
   };
   return (
-    <div className="shell">
+    <div className="shell school-desk blueprint-shell">
+      {nav && (
+        <Modal title="Quick actions" close={() => setNav(false)}>
+          {shortcuts.map(([title, kind, destination]) => (
+            <button
+              key={title}
+              className="office-row"
+              onClick={() => {
+                setNav(false);
+                if (kind === "cover") setCover({});
+                else if (kind) {
+                  setItem(null);
+                  setEditor(kind);
+                } else if (destination === "child") {
+                  document
+                    .querySelector('[aria-label="Selected student"]')
+                    ?.focus();
+                } else go(destination);
+              }}
+            >
+              {title}
+            </button>
+          ))}
+          {ctx.platform_owner && <a href="/?admin=1">Platform admin</a>}
+          <button onClick={exit}>Sign out</button>
+        </Modal>
+      )}
       <a className="skip" href="#workspace">
         Skip to content
       </a>
-      <aside className={nav ? "open" : ""}>
+      <aside>
         <Brand />
-        <button
-          className="mobile icon"
-          aria-label="Close navigation"
-          onClick={() => setNav(false)}
-        >
-          <X />
-        </button>
         <nav aria-label="Workspace">
-          {Object.keys(pages)
-            .filter((p) => p !== "directory" || staff)
-            .filter(
-              (p) =>
-                p !== "leadership" || ["principal", "admin"].includes(ctx.role),
-            )
-            .filter(
-              (p) =>
-                p !== "invoices" || ["parent", "student"].includes(ctx.role),
-            )
-            .map(button)}
+          {groups.map(([name, Icon, sections]) => (
+            <button
+              key={name}
+              aria-current={current[0] === name ? "page" : undefined}
+              className={current[0] === name ? "active" : ""}
+              onClick={() => go(sections[0])}
+            >
+              <Icon size={20} />
+              <span>{name}</span>
+            </button>
+          ))}
         </nav>
-        <button className="exit" onClick={exit}>
-          <LogOut size={18} />
-          Sign out
-        </button>
       </aside>
       <main id="workspace">
         <div className="top">
           <button
-            className="mobile icon"
-            aria-label="Open navigation"
+            className="icon"
+            aria-label="Quick actions"
             onClick={() => setNav(!nav)}
           >
-            <Menu />
+            <Plus />
           </button>
           <School size={19} />
           <strong>{ctx.school_name || "School workspace"}</strong>
@@ -306,7 +430,11 @@ function Board({
           </span>
         </div>
         <article>
-          <header className="pagehead">
+          <header
+            className={
+              page === "overview" ? "pagehead daybook-heading" : "pagehead"
+            }
+          >
             <div>
               <small>
                 {["student", "parent"].includes(ctx.role)
@@ -314,13 +442,22 @@ function Board({
                   : ctx.role.charAt(0).toUpperCase() + ctx.role.slice(1)}{" "}
                 workspace
               </small>
-              <h1>{page === "overview" ? "Day planner" : pages[page][0]}</h1>
+              <h1>{current[0]}</h1>
             </div>
             <button onClick={renew} disabled={busy}>
               <RotateCw size={16} />
               {busy ? "Updating…" : "Refresh"}
             </button>
           </header>
+          {current[2].length > 1 && (
+            <nav
+              className="workspace-sections"
+              aria-label={current[0] + " sections"}
+            >
+              {current[2].map(button)}
+            </nav>
+          )}
+
           {work && !staff && !child && (
             <p className="banner">
               Your family account is active. Ask your school administrator to
@@ -348,89 +485,86 @@ function Board({
               />
             ) : page === "overview" ? (
               <>
-                <section className="dayHero">
-                  <div>
-                    <small>
-                      {new Date().toLocaleDateString(undefined, {
-                        weekday: "long",
-                        month: "long",
-                        day: "numeric",
-                      })}
-                    </small>
-                    <h2>
-                      {ctx.display_name
-                        ? "Hello, " + ctx.display_name.split(" ")[0] + "."
-                        : "Your school day."}
-                    </h2>
-                    <p>
-                      {today.length
-                        ? today.length +
-                          " scheduled " +
-                          (today.length === 1 ? "lesson" : "lessons") +
-                          " today."
-                        : "Your timetable is clear today."}
-                    </p>
-                    <button onClick={() => go("timetable")}>
-                      <CalendarDays size={17} />
-                      Open timetable
-                    </button>
-                  </div>
-                  <Campus />
-                </section>
-                {work.summary && (
-                  <div className="banner">
-                    Attendance coverage {work.summary.coverage_percent ?? "—"}%
-                    · {work.summary.pending_leave ?? 0} pending leave requests
+                <DaybookCover
+                  week={week}
+                  day={day}
+                  select={(d) => setChosenDay(d.getTime())}
+                />
+                {!staff ? (
+                  <FamilyBrief
+                    key={child}
+                    {...{ day, work, ctx, child, open, go }}
+                  />
+                ) : (
+                  <div className="columns daybook-sections">
+                    <section
+                      key={day.toDateString()}
+                      className="daybook-agenda"
+                    >
+                      <h2>
+                        {day.toDateString() === now.toDateString()
+                          ? "Today"
+                          : day.toLocaleDateString(undefined, {
+                              weekday: "long",
+                            })}
+                        ’s timetable
+                      </h2>
+                      {dailyLessons.length ? (
+                        dailyLessons.map((r) => (
+                          <button
+                            className="lesson"
+                            key={r.id}
+                            onClick={() => open("timetable", r)}
+                          >
+                            <time>
+                              {new Date(r.date).toLocaleTimeString(undefined, {
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </time>
+                            <div>
+                              <b>{r.title}</b>
+                              <small>{r.description}</small>
+                            </div>
+                            <ChevronRight />
+                          </button>
+                        ))
+                      ) : (
+                        <p>No lessons scheduled.</p>
+                      )}
+                    </section>
+                    <section>
+                      <h2>Noticeboard</h2>
+                      {(work.notices || []).slice(0, 3).map((r) => (
+                        <button
+                          className="notice"
+                          key={r.id}
+                          onClick={() => open("notices", r)}
+                        >
+                          <small>
+                            {r.important ? "Important notice" : "School notice"}
+                          </small>
+                          <b>{r.title}</b>
+                          <small>{date(r.published_at)}</small>
+                        </button>
+                      ))}
+                      {!work.notices?.length && <p>No school notices yet.</p>}
+                    </section>
                   </div>
                 )}
-                <div className="columns">
-                  <section>
-                    <h2>Today’s timetable</h2>
-                    {today.length ? (
-                      today.map((r) => (
-                        <button
-                          className="lesson"
-                          key={r.id}
-                          onClick={() => open("timetable", r)}
-                        >
-                          <time>
-                            {new Date(r.date).toLocaleTimeString(undefined, {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </time>
-                          <div>
-                            <b>{r.title}</b>
-                            <small>{r.description}</small>
-                          </div>
-                          <ChevronRight />
-                        </button>
-                      ))
-                    ) : (
-                      <Empty />
-                    )}
-                  </section>
-                  <section>
-                    <h2>Noticeboard</h2>
-                    {(work.notices || []).slice(0, 3).map((r) => (
-                      <button
-                        className="notice"
-                        key={r.id}
-                        onClick={() => open("notices", r)}
-                      >
-                        <small>
-                          {r.important ? "Important notice" : "School notice"}
-                        </small>
-                        <b>{r.title}</b>
-                        <small>{date(r.published_at)}</small>
-                      </button>
-                    ))}
-                    {!work.notices?.length && <Empty />}
-                  </section>
-                </div>
               </>
             ) : page === "leadership" ? (
-              <Leadership ctx={ctx} summary={work.summary} edit={setEditor} />
+              <Leadership
+                key={ctx.school_id}
+                ctx={ctx}
+                summary={work.summary}
+                schedule={dailyLessons}
+                assignCover={setCover}
+                openPage={go}
+                leaves={work.leaves ?? []}
+                edit={setEditor}
+                openLeave={(row) => open("leaves", row)}
+              />
             ) : (
               <>
                 {page === "invoices" && (
@@ -468,16 +602,50 @@ function Board({
                     revision={refresh}
                   />
                 ) : (
-                  <RecordList
-                    key={page + refresh}
-                    {...{ rows, ctx, child, page, search }}
-                    open={setItem}
-                  />
+                  <div className={split ? "workspace-panes" : ""}>
+                    <div>
+                      <RecordList
+                        key={page + refresh}
+                        {...{ rows, ctx, child, page, search }}
+                        open={setItem}
+                      />
+                    </div>
+                    {split && (
+                      <section className="workspace-detail">
+                        {item ? (
+                          <>
+                            <h2>{label(item)}</h2>
+                            <Detail
+                              key={item.id}
+                              {...{ ctx, page, item, work, staff, child }}
+                              edit={setEditor}
+                              saved={saved}
+                            />
+                          </>
+                        ) : (
+                          <p>Select a record to see details.</p>
+                        )}
+                      </section>
+                    )}
+                  </div>
                 )}
               </>
             ))}
         </article>
       </main>
+      {cover && work && (
+        <Modal title="Assign substitute" close={() => setCover(null)}>
+          <CoverPicker
+            ctx={ctx}
+            work={work}
+            initial={cover.id}
+            done={() => {
+              setCover(null);
+              saved();
+            }}
+          />
+        </Modal>
+      )}
       {editor && (
         <Modal title={forms[editor]} close={() => setEditor(null)}>
           <Editor
@@ -491,7 +659,7 @@ function Board({
           />
         </Modal>
       )}
-      {item && !editor && (
+      {item && !editor && !split && (
         <Modal title={label(item)} close={() => setItem(null)}>
           <Detail
             {...{ ctx, page, item, work, staff, child }}

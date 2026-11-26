@@ -39,7 +39,14 @@ export async function workspace(ctx, child, signal) {
     rpc("erp_workspace", params, signal),
     rpc("erp_notices", params, signal),
     ["principal", "admin"].includes(ctx.role)
-      ? rpc("erp_principal_summary", { p_school: ctx.school_id }, signal)
+      ? rpc(
+          "erp_principal_summary",
+          {
+            p_school: ctx.school_id,
+            p_day: new Date().toLocaleDateString("sv-SE"),
+          },
+          signal,
+        )
       : null,
   ]);
   return {

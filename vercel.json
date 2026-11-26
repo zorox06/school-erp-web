@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "git": {
+    "deploymentEnabled": { "codex/schoolday-2.0.0": false }
+  },
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "headers": [

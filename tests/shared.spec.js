@@ -74,6 +74,10 @@ const test = base.extend({
       );
       await sql.query("insert into erp_platform_owners values($1)", [owner]);
       const calls = {
+        erp_audit_page: [
+          "select erp_audit_page($1,$2,$3) value",
+          ["p_school", "p_before", "p_limit"],
+        ],
         erp_principal_summary: [
           "select erp_principal_summary($1) value",
           ["p_school"],
@@ -177,8 +181,9 @@ test("website and mobile calls read each other’s writes through the mobile mig
 }) => {
   const { connect, id, teacher, parent, child, school, as } = tenant;
   await connect(page, teacher);
+  await page.getByRole("button",{name:"Classes",exact:true}).click();
   await page
-    .getByRole("navigation")
+    .getByRole("navigation",{name:"Classes sections"})
     .getByRole("button", { name: "Homework", exact: true })
     .click();
   await page.getByRole("button", { name: "Publish homework" }).click();
@@ -271,7 +276,7 @@ test("owner registers a school, enrols a student and controls principal access",
     await member.getByLabel("Activation key").fill(key);
     await member.getByLabel("Your name").fill("Alex Principal");
     await member.getByRole("button", { name: "Activate access" }).click();
-    await member.getByRole("button", { name: "Classes & students" }).click();
+    await member.getByRole("button", { name: "Campus",exact:true }).click();
     await member.getByRole("button", { name: /Taylor/ }).click();
     await expect(member.getByRole("dialog")).toContainText("Fee statements");
     await expect(
@@ -298,7 +303,22 @@ test("owner registers a school, enrols a student and controls principal access",
     await expect(page.getByText(/member@test.invalid.*Active/)).toBeVisible();
     await member.reload();
     await expect(
-      member.getByRole("heading", { name: "Day planner" }),
+      member.getByRole("heading", { name: "Pulse" }),
+    ).toBeVisible();
+    const navigation = member.getByRole("navigation", { name: "Workspace" });
+    await expect(
+      navigation.getByRole("link", { name: "Platform admin" }),
+    ).toHaveCount(0);
+    await navigation.getByRole("button", { name: "Pulse",exact:true }).click();
+    await expect(
+      member.getByRole("heading", { name: "Daily register" }),
+    ).toBeVisible();
+    await expect(
+      member.getByRole("heading", { name: "Leave requests" }),
+    ).toBeVisible();
+    await member.getByRole("button", { name: "Audit history" }).click();
+    await expect(
+      member.getByRole("region", { name: "Audit history" }),
     ).toBeVisible();
   } finally {
     await member.close();

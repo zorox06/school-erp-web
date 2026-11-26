@@ -14,6 +14,7 @@ const types = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".webp": "image/webp",
   ".ttf": "font/ttf",
   ".txt": "text/plain; charset=utf-8",
 };
@@ -40,7 +41,7 @@ http
       const pathname = decodeURIComponent(url.pathname);
       const asset = pathname === "/" ? "index.html" : pathname.slice(1);
       if (
-        !/^(index\.html|mark\.svg|Manrope\.ttf|OFL\.txt|assets\/[\w.-]+)$/.test(
+        !/^(index\.html|mark\.svg|Manrope\.ttf|OFL\.txt|InstrumentSerif-Regular\.ttf|InstrumentSerif-OFL\.txt|daybook-campus\.webp|assets\/[\w.-]+)$/.test(
           asset,
         )
       ) {

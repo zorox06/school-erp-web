@@ -150,14 +150,32 @@ test("changing children discards old records and access errors clear the workspa
     });
   });
   await session(page);
+  const days = page.getByRole("group", { name: "Select a day" });
+  const nextDay = days.locator('button[aria-pressed="false"]').first();
+  const selectedLabel = await nextDay.getAttribute("aria-label");
+  await nextDay.click();
+  await expect(
+    days.getByRole("button", { name: selectedLabel }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".daybook-date strong")).toContainText(
+    selectedLabel.split(",")[0],
+  );
+  for (const asset of [
+    "/daybook-campus.webp",
+    "/InstrumentSerif-Regular.ttf",
+  ]) {
+    expect((await page.request.get(asset)).ok()).toBeTruthy();
+  }
+  await page.getByRole("button",{name:"Learning",exact:true}).click();
   await page
-    .getByRole("navigation")
+    .getByRole("navigation",{name:"Learning sections"})
     .getByRole("button", { name: "Homework", exact: true })
     .click();
   await expect(page.getByText("First notebook")).toBeVisible();
   await page.getByLabel("Selected student").selectOption("b");
+  await page.getByRole("button",{name:"Learning",exact:true}).click();
   await page
-    .getByRole("navigation")
+    .getByRole("navigation",{name:"Learning sections"})
     .getByRole("button", { name: "Homework", exact: true })
     .click();
   await expect(page.getByText("Second notebook")).toBeVisible();
