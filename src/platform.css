@@ -1,7 +1,7 @@
 .platform-console {
   min-height: 100vh;
-  background: #f5f7f3;
-  color: #18352e;
+  background: var(--paper);
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -16,15 +16,15 @@
   display: flex;
   align-items: center;
   gap: 1rem;
-  background: #173c33;
-  color: #f7fcf8;
+  background: #fff;
+  color: var(--ink);
 }
 
 .ops-header .brand {
   color: inherit;
 }
 .ops-header > span {
-  border-left: 1px solid #719587;
+  border-left: 1px solid var(--line);
   padding-inline-start: 1rem;
   font-size: 0.875rem;
 }
@@ -50,13 +50,13 @@
 .ops-nav button:hover,
 .ops-subnav button:hover,
 .ops-back:hover {
-  background: #edf3ec;
+  background: #f1f7f4;
 }
 .ops-nav button[aria-current],
 .ops-subnav button[aria-current] {
-  background: #dceade;
-  border-color: #dceade;
-  color: #123f32;
+  background: var(--mint);
+  border-color: var(--mint);
+  color: var(--pine);
 }
 .ops-badge {
   padding: 0.1rem 0.4rem;
@@ -138,7 +138,7 @@
 }
 .ops-rows > div {
   min-width: 0;
-  border-top: 1px solid #e3eae2;
+  border-top: 1px solid var(--line);
   padding-block: 0.7rem;
   font-size: 0.9rem;
 }
@@ -176,10 +176,10 @@
 .ops-table-wrap th,
 .ops-table-wrap td {
   padding: 0.8rem 1rem;
-  border-top: 1px solid #e3eae2;
+  border-top: 1px solid var(--line);
 }
 .ops-table-wrap thead th {
-  background: #f4f7f3;
+  background: var(--paper);
   font-size: 0.8rem;
   white-space: nowrap;
 }

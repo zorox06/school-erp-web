@@ -5,13 +5,14 @@
   font-display: swap;
 }
 :root {
-  --ink: #163c33;
-  --pine: #20584a;
-  --paper: #fbfcf8;
-  --line: #d9e2d8;
-  --muted: #51675d;
-  --mint: #deeadf;
-  --sky: #dbece3;
+  color-scheme: only light;
+  --ink: #182e29;
+  --pine: #125747;
+  --paper: #f6f8f7;
+  --line: #dfe7e3;
+  --muted: #566962;
+  --mint: #e1f1eb;
+  --sky: #dcece5;
   --sun: #f2cd85;
   font-family: Manrope, system-ui, sans-serif;
   color: var(--ink);
@@ -43,7 +44,7 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid #c28723;
+  outline: 3px solid #18705b;
 }
 button {
   cursor: pointer;
@@ -60,7 +61,7 @@ button {
   transition: background 0.15s;
 }
 button:hover {
-  background: #edf3ea;
+  background: #f1f7f4;
 }
 button:disabled {
   opacity: 0.65;
@@ -72,7 +73,7 @@ button:disabled {
   border-color: var(--pine);
 }
 .primary:hover {
-  background: #153e33;
+  background: #0c4237;
 }
 .full {
   width: 100%;
@@ -85,7 +86,7 @@ p {
 h1,
 h2 {
   line-height: 1.12;
-  letter-spacing: -0.048em;
+  letter-spacing: -0.035em;
 }
 small {
   display: block;
@@ -97,7 +98,7 @@ p {
 }
 .brand {
   font-size: 1.55rem;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.04em;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -474,7 +475,7 @@ textarea {
 .empty {
   padding: 2rem;
   text-align: center;
-  background: #f1f5ee;
+  background: var(--soft, #f4f8f6);
   border-radius: 0.8rem;
   color: var(--muted);
 }
@@ -650,7 +651,7 @@ h2,
 .school-form {
   max-width: 38rem;
   padding: 1.3rem;
-  background: #f1f5ee;
+  background: var(--soft, #f4f8f6);
   border-radius: 1rem;
   margin: 1rem 0;
 }
@@ -738,4 +739,22 @@ summary {
   .signin form input {
     padding-block: 0.55rem;
   }
+}
+::selection {
+  background: #b4e3d2;
+  color: #0a3d32;
+}
+input,
+textarea {
+  caret-color: var(--pine);
+}
+.school-portal .search input {
+  background: transparent;
+}
+.school-portal .record {
+  background: white;
+  padding: 16px;
+}
+.school-portal .record:hover {
+  background: var(--mint);
 }

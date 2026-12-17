@@ -5,6 +5,7 @@ import { SchoolPortal } from "./SchoolPortal";
 import Campus from "./Campus";
 import { db } from "./backend";
 import "./style.css";
+import "./daybook.css";
 import { Brand } from "./Brand";
 const PlatformConsole = lazy(() => import("./PlatformConsole"));
 function Welcome({ recovery, finish, selectCode, admin = false }) {

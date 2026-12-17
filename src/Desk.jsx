@@ -19,11 +19,13 @@ import {
   ChevronRight,
   BookOpen,
   School,
-  Menu,
+  ChevronsUpDown,
+  ArrowUpRight,
   X,
   Check,
   Files as FilesIcon,
 } from "lucide-react";
+import { Attendance } from "./Attendance";
 import { Brand } from "./Brand";
 import { workspace, rpc, readable } from "./backend";
 import { Modal, Editor, Files } from "./Actions";
@@ -118,7 +120,6 @@ const forms = {
   feedback: "Review submission",
   submission: "Submit completed work",
   grade: "Record mark",
-  attendance: "Mark attendance",
   timetable_change: "Schedule lesson",
 };
 const date = (v) =>
@@ -176,6 +177,8 @@ function Board({
   reloadContext,
 }) {
   const [page, setPage] = useState(destinations(initialContext.role)[0][2][0]),
+    [dirty, updateDirty] = useState(false),
+    [finder, setFinder] = useState(false),
     [nav, setNav] = useState(false),
     [work, setWork] = useState(null),
     [error, setError] = useState(""),
@@ -200,6 +203,16 @@ function Board({
     m.addEventListener("change", resize);
     return () => m.removeEventListener("change", resize);
   }, []);
+  useEffect(() => {
+    if (!wide) {
+      const active = document.querySelector(
+        ".workspace-sections [aria-current]",
+      );
+      if (active)
+        active.parentElement.scrollLeft =
+          active.offsetLeft - active.parentElement.offsetLeft - 12;
+    }
+  }, [wide, page]);
   const split =
     wide &&
     ["notices", "conversations", "assessments", "grades"].includes(page);
@@ -211,7 +224,7 @@ function Board({
       ]
     : staff
       ? [
-          ["Take attendance", "attendance"],
+          ["Take attendance", null, "attendance"],
           ["Assign homework", "homework"],
           ["Attach worksheet", "worksheet"],
         ]
@@ -267,6 +280,7 @@ function Board({
             );
           } else {
             setWork(null);
+            updateDirty(false);
             setItem(null);
             setEditor(null);
             setCover(null);
@@ -291,7 +305,41 @@ function Board({
       window.removeEventListener("focus", sync);
     };
   }, []);
+  useEffect(() => {
+    function warn(e) {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    }
+    function searchKey(e) {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === "k" &&
+        !document.querySelector("dialog[open]")
+      ) {
+        e.preventDefault();
+        setFinder(true);
+      }
+    }
+    window.addEventListener("beforeunload", warn);
+    window.addEventListener("keydown", searchKey);
+    return () => {
+      window.removeEventListener("beforeunload", warn);
+      window.removeEventListener("keydown", searchKey);
+    };
+  }, [dirty]);
+  function canLeave() {
+    if (dirty && !window.confirm("Discard unsaved attendance changes?"))
+      return false;
+    updateDirty(false);
+    return true;
+  }
   function go(p) {
+    setFinder(false);
+    setNav(false);
+    if (p !== page && !canLeave()) return;
+    window.scrollTo(0, 0);
     setPage(p);
     setSearch("");
     setNav(false);
@@ -305,7 +353,7 @@ function Board({
         worksheets: "worksheet",
         assessments: "assessment",
         notices: "notice",
-        attendance: "attendance",
+
         timetable: "timetable_change",
         conversations: "message",
       }[page]
@@ -357,8 +405,47 @@ function Board({
       </button>
     );
   };
+  const sections = current[2].length > 1 && (
+    <nav className="workspace-sections" aria-label={current[0] + " sections"}>
+      {current[2].map(button)}
+    </nav>
+  );
+  const name = ctx.display_name || ctx.role;
+  const role = ctx.role.charAt(0).toUpperCase() + ctx.role.slice(1);
+  const photo = (
+    <span className="avatar" title={ctx.display_name || ctx.role}>
+      {name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((n) => n[0])
+        .join("")
+        .toUpperCase()}
+    </span>
+  );
+  const school = (
+    <button
+      className="school-choice"
+      aria-label="Switch school"
+      disabled={!switchSchool}
+      onClick={() => {
+        if (canLeave()) switchSchool();
+      }}
+    >
+      <School size={18} />
+      <span>
+        <strong>{ctx.school_name || "School workspace"}</strong>
+        <small>{ctx.school_code}</small>
+      </span>
+      <ChevronsUpDown size={16} />
+    </button>
+  );
   return (
-    <div className="shell school-desk blueprint-shell">
+    <div className="shell school-desk">
+      {finder && (
+        <PageFinder groups={groups} close={() => setFinder(false)} go={go} />
+      )}
+
       {nav && work && (
         <Modal title="Quick actions" close={() => setNav(false)}>
           {shortcuts.map(([title, kind, destination]) => (
@@ -382,14 +469,30 @@ function Board({
             </button>
           ))}
           {ctx.platform_owner && <a href="/?admin=1">Platform admin</a>}
-          <button onClick={exit}>Sign out</button>
+          {!wide && school}
+          <button
+            onClick={() => {
+              if (canLeave()) exit();
+            }}
+          >
+            Sign out
+          </button>
         </Modal>
       )}
       <a className="skip" href="#workspace">
         Skip to content
       </a>
       <aside>
-        <Brand />
+        {wide && (
+          <>
+            <div className="rail-brand">
+              <Brand />
+              <small>{role} portal</small>
+            </div>
+            {school}
+            <div className="rail-label">Workspace</div>
+          </>
+        )}
         <nav aria-label="Workspace">
           {groups.map(([name, Icon, sections]) => (
             <button
@@ -398,28 +501,50 @@ function Board({
               className={current[0] === name ? "active" : ""}
               onClick={() => go(sections[0])}
             >
-              <Icon size={20} />
+              <Icon size={19} />
               <span>{name}</span>
             </button>
           ))}
         </nav>
+        {wide && (
+          <>
+            {sections && <div className="rail-label">{current[0]}</div>}
+            {sections}
+            <div className="profile">
+              {photo}
+              <span>
+                <b>{name}</b>
+                <small>{role}</small>
+              </span>
+              <button
+                className="icon"
+                title="Sign out"
+                aria-label="Sign out"
+                onClick={() => {
+                  if (canLeave()) exit();
+                }}
+              >
+                <LogOut size={17} />
+              </button>
+            </div>
+          </>
+        )}
       </aside>
       <main id="workspace">
         <div className="top">
+          {!wide && <Brand />}
           <button
-            className="icon"
-            aria-label="Quick actions"
-            disabled={!work}
-            onClick={() => setNav(!nav)}
+            className="page-finder"
+            aria-label="Search pages"
+            onClick={() => setFinder(true)}
           >
-            <Plus />
+            <Search size={17} />
+            {wide && (
+              <>
+                Search pages…<kbd>Ctrl K</kbd>
+              </>
+            )}
           </button>
-          <School size={19} />
-          <strong>{ctx.school_name || "School workspace"}</strong>
-          {ctx.school_code && <small>{ctx.school_code}</small>}
-          {switchSchool && (
-            <button onClick={switchSchool}>Switch school</button>
-          )}
           <span className="grow" />
           {work && !staff && ctx.children?.length > 0 && (
             <select
@@ -434,39 +559,52 @@ function Board({
               ))}
             </select>
           )}
-          <span className="avatar" title={ctx.display_name || ctx.role}>
-            {(ctx.display_name || ctx.role).slice(0, 1).toUpperCase()}
-          </span>
+          <button
+            className="quick"
+            aria-label="Quick actions"
+            disabled={!work}
+            onClick={() => setNav(true)}
+          >
+            <Plus size={18} />
+            {wide && "Quick actions"}
+          </button>
+          <button
+            className="round"
+            aria-label="Refresh"
+            title="Refresh"
+            onClick={renew}
+            disabled={busy}
+          >
+            <RotateCw size={17} />
+          </button>
+          {!wide && photo}
         </div>
         <article>
-          <header
-            className={
-              page === "overview" ? "pagehead daybook-heading" : "pagehead"
-            }
-          >
-            <div>
-              <small>
-                {["student", "parent"].includes(ctx.role)
-                  ? "Family"
-                  : ctx.role.charAt(0).toUpperCase() + ctx.role.slice(1)}{" "}
-                workspace
-              </small>
-              <h1>{current[0]}</h1>
-            </div>
-            <button onClick={renew} disabled={busy}>
-              <RotateCw size={16} />
-              {busy ? "Updating…" : "Refresh"}
-            </button>
+          <header className="pagehead">
+            <h1>
+              {current[2].length === 1
+                ? current[0]
+                : page === "overview"
+                  ? "Today"
+                  : pages[page][0]}
+            </h1>
+            {wide ? (
+              page === "overview" ? null : (
+                <span className="today-label">
+                  <CalendarDays size={16} />
+                  {now.toLocaleDateString(undefined, {
+                    weekday: "long",
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
+              )
+            ) : (
+              school
+            )}
           </header>
-          {current[2].length > 1 && (
-            <nav
-              className="workspace-sections"
-              aria-label={current[0] + " sections"}
-            >
-              {current[2].map(button)}
-            </nav>
-          )}
-
+          {!wide && sections}
           {work && !staff && !child && (
             <p className="banner">
               Your family account is active. Ask your school administrator to
@@ -482,15 +620,23 @@ function Board({
           {!work && !error && <p role="status">Loading your school records…</p>}
           {work &&
             (page === "directory" ? (
-              <SchoolDirectory
-                key={
-                  ctx.role === "teacher"
-                    ? JSON.stringify(ctx.classes)
-                    : ctx.school_id
-                }
-                refresh={refresh}
-                ctx={ctx}
-                onRefresh={reloadContext}
+              <div className="panel directory">
+                <SchoolDirectory
+                  key={
+                    ctx.role === "teacher"
+                      ? JSON.stringify(ctx.classes)
+                      : ctx.school_id
+                  }
+                  refresh={refresh}
+                  ctx={ctx}
+                  onRefresh={reloadContext}
+                />
+              </div>
+            ) : page === "attendance" ? (
+              <Attendance
+                {...{ ctx, child, staff, dirty, updateDirty }}
+                revision={refresh}
+                onSaved={renew}
               />
             ) : page === "overview" ? (
               <>
@@ -605,42 +751,33 @@ function Board({
                     </button>
                   )}
                 </div>
-                {page === "attendance" ? (
-                  <Register
-                    key={refresh}
-                    ctx={ctx}
-                    child={child}
-                    search={search}
-                    revision={refresh}
-                  />
-                ) : (
-                  <div className={split ? "workspace-panes" : ""}>
-                    <div>
-                      <RecordList
-                        key={page + refresh}
-                        {...{ rows, ctx, child, page, search }}
-                        open={setItem}
-                      />
-                    </div>
-                    {split && (
-                      <section className="workspace-detail">
-                        {item ? (
-                          <>
-                            <h2>{label(item)}</h2>
-                            <Detail
-                              key={item.id}
-                              {...{ ctx, page, item, work, staff, child }}
-                              edit={setEditor}
-                              saved={saved}
-                            />
-                          </>
-                        ) : (
-                          <p>Select a record to see details.</p>
-                        )}
-                      </section>
-                    )}
+                <div className={split ? "workspace-panes" : ""}>
+                  <div className="panel records">
+                    <RecordList
+                      key={page + refresh}
+                      {...{ rows, ctx, child, page, search }}
+                      selected={item?.id}
+                      open={setItem}
+                    />
                   </div>
-                )}
+                  {split && (
+                    <section className="workspace-detail panel">
+                      {item ? (
+                        <>
+                          <h2>{label(item)}</h2>
+                          <Detail
+                            key={item.id}
+                            {...{ ctx, page, item, work, staff, child }}
+                            edit={setEditor}
+                            saved={saved}
+                          />
+                        </>
+                      ) : (
+                        <p>Select a record to see details.</p>
+                      )}
+                    </section>
+                  )}
+                </div>
               </>
             ))}
         </article>
@@ -692,11 +829,12 @@ function Empty() {
     </div>
   );
 }
-function RecordList({ ctx, child, rows, page, search, open }) {
+function RecordList({ ctx, child, rows, page, search, open, selected }) {
   const [extra, setExtra] = useState([]),
     [ended, setEnded] = useState(false),
     [loading, setLoading] = useState(false),
     [err, setErr] = useState("");
+  const PageIcon = pages[page][1];
   const list = [...rows, ...extra],
     filtered = list.filter((r) =>
       (label(r) + " " + meta(r)).toLowerCase().includes(search.toLowerCase()),
@@ -742,7 +880,15 @@ function RecordList({ ctx, child, rows, page, search, open }) {
     <>
       {filtered.length ? (
         filtered.map((r) => (
-          <button className="record" key={r.id} onClick={() => open(r)}>
+          <button
+            className="record"
+            aria-pressed={selected === r.id}
+            key={r.id}
+            onClick={() => open(r)}
+          >
+            <span className="item-icon">
+              <PageIcon size={18} />
+            </span>
             <span>
               <b>{label(r)}</b>
               <small>{meta(r) || pages[page][0]}</small>
@@ -762,63 +908,50 @@ function RecordList({ ctx, child, rows, page, search, open }) {
     </>
   );
 }
-function Register({ ctx, child, search, revision }) {
-  const [rows, setRows] = useState([]),
-    [cursor, setCursor] = useState(null),
-    [more, setMore] = useState(false),
-    [err, setErr] = useState(""),
-    [busy, setBusy] = useState(false);
-  useEffect(() => {
-    let active = true;
-    setBusy(true);
-    setErr("");
-    rpc("erp_attendance_delta", { p_school: ctx.school_id, p_cursor: cursor })
-      .then((r) => {
-        if (active) {
-          setRows((old) => (cursor ? [...old, ...r.records] : r.records));
-          setMore(r.has_more ? r.cursor : false);
-        }
-      })
-      .catch((e) => {
-        if (active) setErr(readable(e));
-      })
-      .finally(() => {
-        if (active) setBusy(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [cursor, revision, ctx]);
-  const visible = rows.filter(
-    (r) =>
-      (["parent", "student"].includes(ctx.role)
-        ? r.student_id === child
-        : true) &&
-      (r.status + " " + r.day + " " + r.student_id).includes(search),
-  );
+function PageFinder({ groups, go, close }) {
+  const [query, set] = useState("");
+  const matches = groups
+    .flatMap(([name, Icon, keys]) =>
+      keys.map((key) => ({
+        name,
+        key,
+        title: pages[key][0],
+        Icon: pages[key][1],
+      })),
+    )
+    .filter((r) =>
+      (r.name + " " + r.title)
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+    );
   return (
-    <>
-      {visible.map((r) => (
-        <div className="record" key={r.student_id + r.day}>
-          <span>
-            <b>
-              {r.status} · {r.day}
-            </b>
-            <small>
-              {ctx.children?.find((c) => c.id === r.student_id)?.title ||
-                "Student " + r.student_id.slice(0, 8)}
-            </small>
-          </span>
-        </div>
-      ))}
-      {busy ? <p>Loading register…</p> : !visible.length && !err && <Empty />}
-      {more && (
-        <button disabled={busy} onClick={() => setCursor(more)}>
-          Load more attendance
+    <Modal title="Search pages" close={close}>
+      <label className="search">
+        <Search size={18} />
+        <input
+          aria-label="Page name"
+          autoFocus
+          ref={(node) => {
+            if (node && !node.value) node.focus();
+          }}
+          placeholder="Find a page"
+          value={query}
+          onChange={(e) => set(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && matches.length) go(matches[0].key);
+          }}
+        />
+      </label>
+      {matches.map(({ name, key, title, Icon }) => (
+        <button key={key} className="record" onClick={() => go(key)}>
+          <Icon size={17} />
+          <span>{title}</span>
+          <small>{name}</small>
+          <ArrowUpRight size={16} />
         </button>
-      )}
-      {err && <p role="alert">{err}</p>}
-    </>
+      ))}
+      {!matches.length && <p className="empty">No matching pages.</p>}
+    </Modal>
   );
 }
 function Detail({ ctx, page, item, staff, child, edit, saved }) {

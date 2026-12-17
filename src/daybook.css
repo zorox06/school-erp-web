@@ -1,586 +1,1147 @@
-@font-face {
-  font-family: "Instrument Serif";
-  src: url("/InstrumentSerif-Regular.ttf") format("truetype");
-  font-display: swap;
-}
+/* Shared workspace surfaces. The light portal is the default on every device. */
 .school-desk {
-  --ink: #1b2941;
-  --pine: #324e79;
-  --paper: #faf8f2;
-  --line: #dbdcd8;
-  --muted: #546176;
-  --mint: #e6eaf3;
-  color: var(--ink);
+  --surface: #fff;
+  --soft: #f7faf8;
+  --shadow: 0 4px 18px #20362d0d;
+  --positive: #135d48;
+  --positive-bg: #e5f4ed;
+  --negative: #b12d37;
+  --negative-bg: #ffebee;
+  --rail: 248px;
+  --gutter: clamp(20px, 2.6vw, 48px);
   background: var(--paper);
+  color: var(--ink);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }
-.daybook-sections h2 {
-  font:
-    400 2rem/1.12 "Instrument Serif",
-    Georgia,
-    serif;
+.school-desk :is(button, input, select, textarea, dialog) {
+  background-color: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
 }
-.daybook-sections p {
-  border-top: 1px solid var(--line);
-  padding-top: 1rem;
+.school-desk button:hover:not(:disabled) {
+  background-color: var(--soft);
+  border-color: var(--muted);
+}
+.school-desk button:disabled {
+  cursor: default;
+  opacity: 0.56;
+}
+.school-desk :is(button.primary, button.quick) {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: #fff;
+}
+.school-desk :is(button.primary, button.quick):hover:not(:disabled) {
+  background: #0c4237;
+  border-color: #0c4237;
+}
+.school-desk svg {
+  flex: none;
+  stroke-width: 1.8;
+}
+.school-desk :is(button, select, input, textarea) {
+  font-size: 14px;
+  min-height: 40px;
+}
+.school-desk :is(select, input, textarea) {
+  max-width: 100%;
+  font-weight: 550;
+  padding: 9px 12px;
+}
+.school-desk :is(input, textarea)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.school-desk :is(h1, h2, h3) {
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+.school-desk h2 {
+  font-size: 19px;
+  font-weight: 750;
+  margin: 0;
+}
+.shell.school-desk {
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+}
+.school-desk aside {
+  display: flex;
+  gap: 0;
+  padding: 20px 12px 12px;
+  top: 10px;
+  height: calc(100dvh - 20px);
+  margin: 10px 0 10px 10px;
+  box-shadow: var(--shadow);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  scrollbar-width: thin;
+}
+.rail-brand {
+  padding: 0 4px 19px;
+}
+.rail-brand .brand {
+  font-size: 21px;
+  letter-spacing: -0.04em;
+  gap: 10px;
+  align-items: flex-start;
+  line-height: 1.1;
+}
+.rail-brand .brand img {
+  width: 39px;
+}
+.rail-brand small,
+.rail-label {
+  font-weight: 750;
+  letter-spacing: 0.095em;
+  font-size: 10.5px;
+  text-transform: uppercase;
   color: var(--muted);
 }
-.daybook-agenda {
-  animation: daybook-agenda-in 0.32s ease-out;
+.rail-brand small {
+  margin: -15px 0 0 57px;
 }
-@keyframes daybook-agenda-in {
-  from {
-    opacity: 0.4;
-    transform: translateY(0.4rem);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+.rail-label {
+  margin: 23px 12px 8px;
 }
-.pagehead.daybook-heading h1 {
+.school-choice,
+.profile {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  text-align: left;
+  gap: 10px;
+}
+.school-desk .school-choice {
+  width: 100%;
+  background: var(--soft);
+  padding: 10px;
+  font-size: 13px;
+}
+.school-choice span,
+.profile > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.school-choice strong,
+.profile b {
+  display: block;
+  overflow-wrap: anywhere;
+  font-weight: 750;
+  line-height: 1.4;
+}
+.school-choice small,
+.profile small {
+  font-size: 12px;
+  font-weight: 550;
+  margin-top: 3px;
+}
+.school-choice svg:first-child {
+  color: var(--pine);
+}
+.school-desk nav {
+  gap: 3px;
+}
+.school-desk nav button {
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  background: transparent;
+  min-height: 42px;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 10px 13px;
+  text-align: left;
+}
+.school-desk nav button.active,
+.school-desk nav button.active:hover {
+  color: var(--pine);
+  background: var(--mint);
+  font-weight: 750;
+}
+.school-desk aside nav[aria-label="Workspace"] button.active:after {
+  content: "";
+  display: block;
+  margin-left: auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.profile {
+  margin-top: auto;
+  padding: 16px 2px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.school-desk aside nav:last-of-type {
+  margin-bottom: 20px;
+}
+.school-desk .avatar {
+  background: #175d4d;
+  color: white;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 750;
+}
+.school-desk main {
+  min-width: 0;
+}
+.school-desk .top {
+  padding: 14px var(--gutter);
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  min-height: 76px;
+}
+.school-desk .top button,
+.school-desk .top select {
+  border-radius: 24px;
+  min-height: 42px;
+}
+.school-desk .top select {
+  max-width: min(26vw, 240px);
+}
+.school-desk .round {
+  width: 42px;
+  padding: 0;
+}
+.school-desk .page-finder {
+  justify-content: flex-start;
+  width: min(34%, 410px);
+  color: var(--muted);
+  font-weight: 500;
+  gap: 12px;
+}
+.page-finder kbd {
+  margin-left: auto;
+  border: 1px solid var(--line);
   font:
-    400 clamp(3rem, 6vw, 5rem)/1.02 "Instrument Serif",
-    Georgia,
-    serif;
-  color: #182d50;
-  letter-spacing: -0.025em;
+    600 11px Manrope,
+    sans-serif;
+  border-radius: 6px;
+  padding: 2px 6px;
+}
+.school-desk article {
+  width: 100%;
+  max-width: 1470px;
+  margin: auto;
+  padding: 28px var(--gutter) 55px;
+}
+.school-desk .pagehead {
+  margin: 0 0 22px;
+}
+.school-desk .pagehead h1 {
+  font-weight: 800;
+  font-size: clamp(26px, 2.2vw, 34px);
+  margin: 0;
+}
+.today-label {
+  font-size: 14px;
+  color: var(--muted);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-weight: 600;
+}
+.panel,
+.daybook-cover,
+.daybook-sections > section,
+.pulse-summary > div,
+.pulse-periods,
+.school-desk .school-office > .office-row,
+.school-office > .record,
+article > .daybook-agenda {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-width: 0;
 }
 .daybook-cover {
   overflow: hidden;
-  border-radius: 8px;
-  background: #182d50;
+  display: grid;
+  grid-template-columns: minmax(190px, 1fr) minmax(300px, 1.6fr);
+  gap: 20px;
+  align-items: center;
+  padding: 22px;
 }
-.daybook-print {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(18px, 3vw, 40px);
-  background: #c9d6f4;
-}
-.daybook-print::before {
-  content: "";
-  position: absolute;
-  inset: 0 -2% 0 0;
-  z-index: -2;
-  background: url("/daybook-campus.webp") right 16% / auto max(150%, 44vw)
-    no-repeat;
-  transform: translateX(calc(var(--day-index) * 0.28%));
-  transition: transform 0.48s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.daybook-print::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(
-    90deg,
-    #c9d6f4 8%,
-    #c9d6f4ef 24%,
-    transparent 58%
-  );
-}
-.daybook-date {
-  color: #182d50;
-}
-.daybook-date > span {
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-.daybook-number {
-  overflow: hidden;
-}
-.daybook-number strong {
-  display: block;
-  font:
-    400 clamp(5.5rem, 9vw, 9rem)/1 "Instrument Serif",
-    Georgia,
-    serif;
-  animation: daybook-turn 0.45s cubic-bezier(0.18, 0.8, 0.18, 1);
-}
-@keyframes daybook-turn {
-  from {
-    transform: translateY(65%);
-    opacity: 0.15;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-.daybook-date b {
-  font-size: 1.1rem;
+.daybook-date strong {
+  font-size: clamp(21px, 2vw, 30px);
+  line-height: 1.35;
+  letter-spacing: -0.03em;
 }
 .daybook-week {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  position: relative;
-}
-.daybook-week::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 5px;
-  bottom: 5px;
-  width: calc(100% / 7);
-  border-inline: 3px solid #182d50;
-  box-sizing: border-box;
-  border-radius: 6px;
-  background: #ffb390;
-  transform: translateX(calc(var(--day-index) * 100%));
-  transition: transform 0.48s cubic-bezier(0.16, 0.84, 0.12, 1);
-}
-.daybook-week button {
-  z-index: 1;
-  background: transparent;
-  border: 0;
-  border-radius: 4px;
-  color: #fff;
-  display: grid;
-  justify-content: center;
-  gap: 0;
-  padding: 8px 0;
-  min-width: 0;
-}
-.daybook-week button span {
-  font-size: 0.72rem;
-}
-.daybook-week button[aria-pressed="true"] {
-  color: #182d50;
-}
-.daybook-week button:focus-visible {
-  outline: 2px solid white;
-  outline-offset: -3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .daybook-agenda {
-    animation: none;
-  }
-  .daybook-week::before,
-  .daybook-print::before {
-    transition: none;
-  }
-  .daybook-number strong {
-    animation: none;
-  }
-}
-.school-office {
-  max-width: 48rem;
-}
-.school-office h2 {
-  font:
-    400 2rem/1.12 "Instrument Serif",
-    Georgia,
-    serif;
-  margin: 1.4rem 0 0.65rem;
-}
-.office-register {
-  display: grid;
-  gap: 0.25rem;
-  border-top: 1px solid var(--line);
-  padding: 0.85rem 0 1rem;
-}
-.office-register strong {
-  font:
-    400 3.75rem/1.05 "Instrument Serif",
-    Georgia,
-    serif;
-}
-.office-register p {
-  margin: 0.15rem 0 0;
-  color: var(--muted);
-}
-.school-office .office-row {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  text-align: start;
-  padding: 1rem 0.25rem;
-  background: transparent;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-}
-.office-row b {
-  flex: 1;
-}
-.office-row span {
-  color: var(--muted);
-}
-.office-row svg {
-  width: 19px;
-  flex: none;
-}
-.office-row[aria-expanded="true"] svg:last-child {
-  transform: rotate(90deg);
-}
-.school-office #office-history {
-  padding: 0 0.5rem 1rem 2.25rem;
-}
-.school-desk .platform-entry {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.85rem;
-  border-top: 1px solid var(--line);
-  color: var(--pine);
-  font-weight: 700;
-}
-.school-desk.blueprint-shell {
-  --paper: #fff;
-  --canvas: #f3f5f4;
-  --ink: #0e221d;
-  --muted: #3e544d;
-  --pine: #136f5e;
-  --line: #d4dfd8;
-  --mint: #ddede6;
-  --forest: #124d42;
-  grid-template-columns: 176px minmax(0, 1fr);
-  background: var(--canvas);
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.blueprint-shell aside {
-  display: flex;
-  background: var(--forest);
-  color: #fff;
-  padding: 18px 10px;
-}
-.blueprint-shell aside .brand {
-  color: white;
-}
-.blueprint-shell aside nav button {
-  color: #eaf5f0;
-  min-height: 48px;
-}
-.blueprint-shell aside nav button.active,
-.blueprint-shell aside nav button:hover {
-  background: #286753;
-  color: white;
-}
-.blueprint-shell article {
-  width: 100%;
-  max-width: 1280px;
-}
-.blueprint-shell .pagehead h1,
-.blueprint-shell .school-office h2,
-.blueprint-shell .daybook-sections h2 {
-  font-family: Manrope, sans-serif;
-  font-weight: 800;
-  color: var(--ink);
-  letter-spacing: -0.035em;
-}
-.blueprint-shell .pagehead h1 {
-  font-size: clamp(28px, 3vw, 42px);
-}
-.blueprint-shell .school-office h2,
-.blueprint-shell .daybook-sections h2 {
-  font-size: 20px;
-}
-.blueprint-shell .school-office {
-  max-width: 850px;
-}
-.blueprint-shell .top {
-  background: var(--paper);
-}
-.blueprint-shell .top button,
-.blueprint-shell .top select,
-.blueprint-shell .pagehead button {
-  background: var(--paper);
-  border-color: var(--line);
-}
-.blueprint-shell .daybook-print,
-.blueprint-shell .pulse-hero {
-  background: var(--forest);
-  color: white;
-  padding: clamp(18px, 3vw, 32px);
-}
-.blueprint-shell .daybook-print::before,
-.blueprint-shell .daybook-print::after {
-  display: none;
-}
-.blueprint-shell .daybook-date strong {
-  display: block;
-  font:
-    800 clamp(24px, 3.4vw, 39px)/1.2 Manrope,
-    sans-serif;
-  color: white;
-}
-.blueprint-shell .daybook-week,
-.blueprint-shell .daybook-cover {
-  background: var(--forest);
-}
-.blueprint-shell .daybook-week::before {
-  background: #d2eee1;
-  border-color: var(--forest);
-}
-.blueprint-shell .daybook-week button[aria-pressed="true"] {
-  color: #0e221d;
-}
-.blueprint-shell .pulse-hero {
-  display: grid;
-  gap: 0.4rem;
-  border-radius: 18px;
-}
-.pulse-hero strong {
-  font-size: clamp(38px, 4vw, 52px);
-  line-height: 1.1;
-}
-.pulse-hero p {
-  margin: 0;
-  color: #e2efe9;
-  border: 0;
-}
-.pulse-hero progress {
-  width: 100%;
-  height: 8px;
-  accent-color: #a1d5b9;
-}
-.blueprint-shell .workspace-sections {
-  display: flex;
-  overflow-x: auto;
   gap: 6px;
-  margin: 0 0 1rem;
-  padding: 4px;
 }
-.blueprint-shell .workspace-sections button {
-  white-space: nowrap;
-  border-color: var(--line);
-  background: var(--paper);
+.school-desk .daybook-week button {
+  display: grid;
+  min-width: 0;
+  border-color: transparent;
+  gap: 4px;
+  padding: 10px 0;
+  background-color: var(--soft);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
 }
-.blueprint-shell .workspace-sections button.active {
-  background: var(--mint);
+.daybook-week b {
+  font-size: 18px;
   color: var(--ink);
 }
+.school-desk .daybook-week button[aria-pressed="true"],
+.school-desk .daybook-week button[aria-pressed="true"]:hover {
+  background: var(--pine);
+  color: #fff;
+}
+.daybook-week [aria-pressed="true"] b {
+  color: inherit;
+}
+.daybook-sections,
+.pulse-summary,
 .workspace-panes {
   display: grid;
-  grid-template-columns: minmax(230px, 0.9fr) minmax(0, 1.3fr);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 18px;
   align-items: start;
 }
+.daybook-sections,
+.pulse-periods,
+article > .daybook-agenda {
+  margin-top: 18px;
+}
+.daybook-sections > section,
+.pulse-summary > div,
+.pulse-periods,
+article > .daybook-agenda,
+.directory,
 .workspace-detail {
-  background: var(--paper);
-  padding: 20px;
-  border-radius: 14px;
-  min-height: 280px;
+  padding: clamp(16px, 1.8vw, 26px);
 }
-@media (min-width: 600px) and (max-width: 949px) {
-  .school-desk.blueprint-shell {
-    grid-template-columns: 84px minmax(0, 1fr);
-  }
-  .blueprint-shell aside .brand {
-    display: none;
-  }
-  .blueprint-shell aside nav button {
-    flex-direction: column;
-    font-size: 0.72rem;
-    gap: 3px;
-    justify-content: center;
-    padding: 0.6rem 0;
-  }
+.daybook-sections h2,
+.pulse-summary h2,
+.pulse-periods h2,
+article > .daybook-agenda h2,
+.workspace-detail h2 {
+  margin-bottom: 14px;
 }
-@media (max-width: 599px) {
-  .school-desk.blueprint-shell {
-    display: block;
-    padding-bottom: calc(68px + env(safe-area-inset-bottom));
-  }
-  .shell.blueprint-shell aside {
-    position: fixed;
-    inset: auto 0 0;
-    width: 100%;
-    height: auto;
-    z-index: 4;
-    display: block;
-    background: var(--forest);
-    padding: 3px 3px calc(3px + env(safe-area-inset-bottom));
-  }
-  .blueprint-shell aside .brand {
-    display: none;
-  }
-  .blueprint-shell aside nav {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .blueprint-shell aside nav button {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
-    padding: 4px;
-    font-size: 0.74rem;
-  }
-}
-@media (prefers-color-scheme: dark) {
-  .school-desk.blueprint-shell {
-    color-scheme: dark;
-    --canvas: #0e1916;
-    --paper: #162621;
-    --ink: #edf3f0;
-    --muted: #a8bdb5;
-    --pine: #4cc2a8;
-    --line: #375046;
-    --mint: #203d33;
-  }
-  .blueprint-shell
-    :is(
-      input,
-      select,
-      textarea,
-      button,
-      .record,
-      .modal,
-      .empty,
-      .detail,
-      .banner,
-      .notice,
-      .lesson,
-      .avatar
-    ) {
-    color: var(--ink);
-    background-color: var(--paper);
-    border-color: var(--line);
-  }
-  .blueprint-shell .daybook-week button {
-    background: transparent;
-    color: white;
-  }
-  .blueprint-shell .office-row {
-    color: var(--ink);
-  }
-}
-
-.school-desk.blueprint-shell aside {
-  background: var(--forest);
-  border-color: var(--forest);
-}
-.school-desk.blueprint-shell aside nav button {
+.school-desk .notice,
+.school-desk .record,
+.school-desk .lesson,
+.school-desk .office-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: flex-start;
+  border-radius: 0;
   background: transparent;
-  color: white;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  margin: 0;
+  padding: 17px 0;
+  font-size: 14px;
+  width: 100%;
+  text-align: left;
+  line-height: 1.5;
 }
-.school-desk.blueprint-shell aside nav button[aria-current="page"] {
-  background: #c5e5d6;
-  color: #0e3027;
+.school-desk :is(.record, .lesson, .notice, .office-row):last-child {
+  border-bottom: 0;
 }
-.blueprint-shell .pulse-summary,
-.blueprint-shell .pulse-periods {
+.school-desk .notice {
+  display: grid;
+  justify-content: stretch;
+  gap: 5px;
+  grid-template-columns: 1fr auto;
+}
+.notice b {
+  grid-column: 1/-1;
+  grid-row: 2;
+  font-size: 16px;
+}
+.notice small:first-child,
+.lesson time {
+  color: var(--pine);
+  font-size: 12px;
+  font-weight: 700;
+}
+.school-desk :is(.record, .lesson, .notice, .office-row) small {
+  font-weight: 500;
+}
+.record > span:not(.item-icon, .cover-state),
+.office-row b,
+.pulse-periods .record b {
+  flex: 1;
   min-width: 0;
 }
-.blueprint-shell .pulse-hero {
+.record svg,
+.lesson svg,
+.office-row svg {
+  color: var(--muted);
+  width: 18px;
+}
+.pulse-periods time {
+  min-width: 74px;
+  color: var(--muted);
+  font-weight: 650;
+}
+.cover-state {
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--positive);
+  background: var(--positive-bg);
+  padding: 5px 9px;
+  border-radius: 7px;
+}
+.cover-state.needed {
+  color: var(--negative);
+  background: var(--negative-bg);
+}
+.pulse-summary {
+  align-items: stretch;
+  grid-template-columns: 1fr 1.35fr;
+}
+.pulse-hero {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  align-items: flex-start;
-  min-height: 184px;
+  gap: 12px;
 }
-.blueprint-shell .pulse-hero strong {
-  font-size: clamp(3rem, 5.2vw, 4.5rem);
-  letter-spacing: -0.065em;
-  line-height: 1.08;
-  margin: 8px 0;
+.pulse-hero strong {
+  font-size: 48px;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
 }
-.blueprint-shell .pulse-hero progress {
+.pulse-hero progress {
   appearance: none;
+  width: 100%;
+  height: 9px;
   border: 0;
-  border-radius: 4px;
-  height: 6px;
-  background: #34675b;
+  border-radius: 5px;
   overflow: hidden;
-  max-width: 100%;
+  background: var(--mint);
+  accent-color: #146351;
 }
 .pulse-hero progress::-webkit-progress-bar {
-  background: #34675b;
+  background: var(--mint);
 }
 .pulse-hero progress::-webkit-progress-value {
-  background: #b6e2c9;
+  background: #146351;
 }
-.pulse-periods .record {
-  display: grid;
-  grid-template-columns: 6em 1fr auto;
-  gap: 12px;
-  align-items: center;
-  text-align: left;
+.school-office > h2 {
+  margin: 24px 0 10px;
 }
-.pulse-periods time {
-  white-space: nowrap;
+.school-office > p,
+.pulse-hero p,
+.daybook-sections p {
   color: var(--muted);
-  font-variant-numeric: tabular-nums;
+  font-size: 14px;
 }
-.pulse-periods .cover-state {
+.school-desk .school-office > .office-row,
+.school-desk .school-office > .record {
+  padding: 14px 18px;
+  margin: 8px 0;
+  background: var(--surface);
   border-radius: 12px;
-  padding: 4px 9px;
-  background: var(--mint);
+  border: 1px solid var(--line);
+}
+.school-desk .tools {
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 0 0 18px;
+}
+.school-desk .tools > label:not(.search) {
+  flex: 1;
+  min-width: min(230px, 100%);
+}
+.school-desk .search {
+  border-color: var(--line);
+  background: var(--surface);
+  gap: 0;
+  max-width: 100%;
+  width: 320px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.school-desk .search input {
+  background: transparent;
+  padding-left: 10px;
+  min-width: 0;
   color: var(--ink);
-  font-size: 0.75rem;
+}
+.school-desk .search:focus-within {
+  outline: 2px solid var(--pine);
+}
+.school-desk .search input:focus {
+  outline: none;
+}
+.records {
+  padding: 0 18px;
+}
+.records .record[aria-pressed="true"] {
+  background: var(--mint);
+}
+.item-icon {
+  display: grid;
+  place-items: center;
+  background: var(--mint);
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  flex: none;
+}
+.item-icon svg {
+  color: var(--pine);
+}
+.workspace-panes {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.workspace-detail {
+  min-height: 180px;
+  position: sticky;
+  top: 20px;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+}
+.workspace-detail > p,
+.empty {
+  color: var(--muted);
+  text-align: center;
+  padding: 30px 0;
+}
+.school-desk .empty,
+.school-desk blockquote {
+  background: var(--soft);
+}
+.school-desk .banner,
+.school-desk [role="status"] {
+  background: var(--positive-bg);
+  color: var(--positive);
+}
+.school-desk [role="alert"] {
+  background: var(--negative-bg);
+  color: var(--negative);
+}
+.school-desk dialog {
+  padding: 22px;
+}
+.school-desk dialog::backdrop {
+  background: #15182070;
+}
+.school-desk dialog .office-row {
+  font-size: 15px;
+}
+.school-desk dialog .office-row:last-of-type {
+  margin-bottom: 14px;
+}
+.school-desk dialog .link {
+  color: var(--pine);
+}
+.school-desk details {
+  margin: 12px 0;
+}
+.school-desk :is(summary, a) {
+  color: var(--pine);
+}
+
+.attendance-options,
+.register-controls,
+.date-step,
+.control,
+.view-tabs,
+.roll-head,
+.roll-bar,
+.roll-footer,
+.person,
+.past-mark,
+.counts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.attendance-options,
+.roll-head,
+.roll-bar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.attendance-options {
+  margin-bottom: 20px;
+}
+.school-desk .control,
+.date-step,
+.view-tabs {
+  margin: 0;
+  gap: 0;
+  background: var(--surface);
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.school-desk .control {
+  padding-left: 12px;
+}
+.control svg {
+  color: var(--pine);
+}
+.school-desk .control select,
+.school-desk .date-step :is(input, button),
+.school-desk .view-tabs button {
+  border: 0;
+  background: transparent;
+  padding: 10px;
+  min-width: 0;
+  min-height: 42px;
+}
+.school-desk .control select {
+  max-width: 215px;
+}
+.school-desk .date-step input {
+  padding-inline: 3px;
+  width: 142px;
+}
+.school-desk .view-tabs {
+  padding: 3px;
+  gap: 4px;
+}
+.school-desk .view-tabs button {
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 36px;
+  padding: 8px 13px;
+  border-radius: 8px;
+}
+.school-desk .view-tabs button[aria-pressed="true"] {
+  background: var(--mint);
+  color: var(--pine);
+  opacity: 1;
+}
+.school-desk .control:focus-within,
+.school-desk .date-step:focus-within,
+.view-tabs:focus-within {
+  outline: 2px solid var(--pine);
+}
+.roll-head {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--line);
+}
+.roll-head button {
+  color: var(--pine);
+}
+.counts {
+  font-size: 13px;
+  font-weight: 650;
+  margin-top: 9px;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.counts span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.counts span:before {
+  content: "";
+  border-radius: 50%;
+  width: 8px;
+  height: 8px;
+  background: var(--dot);
+}
+.present {
+  --dot: #18785a;
+  --tone: var(--positive);
+  --wash: var(--positive-bg);
+}
+.absent,
+.late,
+.leave,
+.unset {
+  --dot: #91a29b;
+  --tone: var(--muted);
+  --wash: #eff3f1;
+}
+.roll-bar,
+.past-mark {
+  padding: 14px 24px;
+}
+.roll-bar > span,
+.past-mark time {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+}
+.past-mark {
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+}
+.past-mark b[class] {
+  color: var(--tone);
+  font-size: 14px;
+}
+.roll-grid {
+  display: grid;
+  grid-template-columns:
+    minmax(155px, 1.4fr) minmax(130px, 1fr) minmax(126px, 1fr)
+    66px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 24px;
+  border-top: 1px solid var(--line);
+}
+.roll-grid.labels {
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 12px;
   font-weight: 700;
+  padding-block: 10px;
 }
-.pulse-periods .cover-state.needed {
-  background: #f9efda;
-  color: #674306;
+.labels span:last-child {
+  text-align: center;
 }
-@media (min-width: 950px) {
-  .blueprint-shell .school-office {
-    max-width: none;
+.pupil.changed {
+  background: color-mix(in srgb, var(--mint) 32%, var(--surface));
+}
+.person {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.person small {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.monogram {
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  flex: none;
+}
+.monogram {
+  background: #e8f2ed;
+  color: var(--pine);
+}
+.school-desk select.status-select,
+.school-desk select.reason {
+  width: 122px;
+  padding: 6px 9px;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 34px;
+  cursor: pointer;
+}
+.school-desk select.status-select {
+  background-color: var(--wash);
+  color: var(--tone);
+  border: 1px solid transparent;
+  border-radius: 8px;
+}
+.school-desk select option {
+  color: var(--ink);
+  background: var(--surface);
+}
+.no-reason {
+  color: var(--muted);
+  padding-left: 9px;
+}
+.school-desk button.toggle {
+  justify-self: center;
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  min-height: 42px;
+  width: 52px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+.school-desk button.toggle:hover:not(:disabled) {
+  background: transparent;
+}
+.toggle:before {
+  content: "";
+  position: absolute;
+  inset: 8px 3px;
+  border-radius: 20px;
+  background: var(--dot);
+  transition: background 0.16s;
+}
+.toggle span {
+  position: relative;
+  margin-left: 6px;
+  background: white;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  box-shadow: 0 2px 4px #20243130;
+  color: var(--dot);
+  transition: transform 0.18s ease-out;
+}
+.toggle[aria-checked="true"] span {
+  transform: translateX(20px);
+}
+.toggle svg {
+  stroke-width: 3;
+}
+.roll-footer {
+  position: static;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+  padding: 14px 24px;
+  border-radius: 0 0 16px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  z-index: 1;
+}
+.roll-footer span {
+  flex: 1;
+  color: var(--muted);
+}
+.roll-footer span[role="alert"] {
+  color: var(--negative);
+}
+.school-desk .history > button {
+  margin: 14px 24px;
+}
+@media (min-width: 1600px) {
+  .school-desk {
+    --rail: 264px;
   }
-  .blueprint-shell .pulse-summary {
+}
+@media (max-width: 949px) {
+  .shell.school-desk {
+    display: block;
+    --gutter: clamp(14px, 3vw, 28px);
+  }
+  .shell.school-desk aside {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    height: auto;
+    border-radius: 0;
+    overflow: visible;
+    padding: 5px 8px max(5px, env(safe-area-inset-bottom));
+  }
+  .school-desk aside nav:last-of-type {
     display: grid;
-    grid-template-columns: minmax(240px, 0.8fr) minmax(280px, 1.2fr);
-    gap: 28px;
-    align-items: stretch;
-    margin: 0 0 26px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
   }
-  .blueprint-shell .pulse-summary h2 {
-    margin-top: 0;
+  .school-desk aside nav button {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    font-size: 12px;
+    gap: 4px;
+    padding: 6px 2px;
+  }
+  .school-desk aside nav[aria-label="Workspace"] button.active:after {
+    display: none;
+  }
+  .school-desk .top {
+    padding: 10px var(--gutter);
+    min-height: 62px;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .school-desk .top .brand {
+    font-size: 19px;
+    letter-spacing: -0.04em;
+    gap: 6px;
+    margin-right: auto;
+  }
+  .school-desk .top .brand img {
+    width: 31px;
+  }
+  .school-desk .top button {
+    min-height: 37px;
+    width: 37px;
+    padding: 0;
+  }
+  .school-desk .top .grow {
+    display: none;
+  }
+  .school-desk .top select {
+    order: 5;
+    max-width: 100%;
+    flex: 1 1 100%;
+    border-radius: 10px;
+  }
+  .school-desk article {
+    padding: 20px var(--gutter) 110px;
+  }
+  .school-desk .pagehead {
+    gap: 12px;
+    margin: 0 0 16px;
+    flex-wrap: wrap;
+  }
+  .school-desk .pagehead h1 {
+    font-size: 24px;
+  }
+  .school-desk .pagehead .school-choice {
+    font-size: 12px;
+    background: none;
+    padding: 0;
+    border: 0;
+    width: auto;
+    text-align: right;
+  }
+  .pagehead .school-choice svg:first-child {
+    display: none;
+  }
+  .school-desk nav.workspace-sections {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 4px 0 8px;
+    scrollbar-width: thin;
+    margin-bottom: 12px;
+  }
+  .school-desk nav.workspace-sections button {
+    white-space: nowrap;
+    padding: 9px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  .roll-footer {
+    bottom: calc(58px + max(5px, env(safe-area-inset-bottom)));
+  }
+  .workspace-panes {
+    grid-template-columns: 1fr;
   }
 }
-@media (max-width: 599px) {
-  .blueprint-shell .pulse-hero {
-    min-height: 150px;
+@media (max-width: 730px) {
+  .daybook-sections,
+  .pulse-summary,
+  .daybook-cover {
+    grid-template-columns: 1fr;
+  }
+  .school-desk .tools {
+    gap: 10px;
+  }
+  .school-desk .tools .search {
+    flex: 1 1 200px;
+  }
+  .daybook-week {
+    gap: 3px;
+  }
+  .daybook-cover {
+    padding: 14px;
+    gap: 12px;
   }
   .pulse-periods .record {
-    grid-template-columns: 5.7em 1fr;
-    row-gap: 3px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
   }
-  .pulse-periods .record time {
-    grid-row: span 2;
-    align-self: start;
-    padding-top: 3px;
-  }
-  .pulse-periods .cover-state {
+  .cover-state {
+    grid-column: 2;
     justify-self: start;
   }
+  .roll-head,
+  .roll-bar,
+  .roll-footer,
+  .past-mark {
+    padding: 14px;
+    gap: 10px;
+  }
+  .roll-bar > span,
+  .roll-grid.labels,
+  .no-reason {
+    display: none;
+  }
+  .roll-bar .search,
+  .view-tabs,
+  .register-controls {
+    width: 100%;
+  }
+  .register-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .register-controls .control {
+    flex: 1 1 136px;
+  }
+  .register-controls .date-step {
+    flex: 1 1 201px;
+    justify-content: space-between;
+  }
+  .register-controls .control select,
+  .date-step input,
+  .view-tabs button {
+    flex: 1;
+    max-width: 100%;
+  }
+  .school-desk .view-tabs button {
+    padding: 8px;
+  }
+  .roll-grid {
+    grid-template-columns: minmax(0, 1fr) auto 48px;
+    gap: 6px;
+    padding: 12px;
+  }
+  .roll-grid .person {
+    gap: 8px;
+    font-size: 13px;
+  }
+  .roll-grid .toggle {
+    grid-area: 1/3;
+  }
+  .school-desk .roll-grid select.status-select,
+  .school-desk .roll-grid select.reason {
+    width: 105px;
+    padding-inline: 4px;
+    font-size: 12px;
+    min-height: 38px;
+  }
+  .roll-grid .reason {
+    grid-area: 2/2;
+  }
+  .roll-footer {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .roll-footer span {
+    flex-basis: 100%;
+    font-size: 12px;
+  }
+  .roll-footer button {
+    flex: auto;
+    padding: 8px;
+  }
+  .past-mark {
+    flex-wrap: wrap;
+  }
+  .past-mark .person {
+    flex-basis: 100%;
+  }
+  .counts {
+    font-size: 12px;
+    gap: 5px 11px;
+  }
+  .pagehead .school-choice strong {
+    max-width: 145px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+  }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .pulse-summary,
-  .pulse-periods {
-    animation: pulse-enter 0.32s ease-out both;
+@media (max-width: 390px) {
+  .school-desk .top .avatar,
+  .pupil .monogram {
+    display: none;
   }
-  .pulse-periods {
-    animation-delay: 0.07s;
+  .school-desk .top {
+    gap: 5px;
   }
-  .pulse-hero progress::-webkit-progress-value {
-    transform-origin: left;
-    animation: coverage-fill 0.48s ease-out both;
-  }
-  @keyframes pulse-enter {
-    from {
-      opacity: 0;
-      transform: translateY(7px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  @keyframes coverage-fill {
-    from {
-      transform: scaleX(0);
-    }
-    to {
-      transform: scaleX(1);
-    }
+  .school-desk .top .brand {
+    font-size: 16px;
   }
 }
 
-@media(min-width:950px){.school-desk.blueprint-shell aside .brand{font-size:1.23rem;gap:.45rem;padding-inline:3px}.school-desk.blueprint-shell aside .brand img{width:1.9rem}}
+.school-desk aside > * {
+  flex-shrink: 0;
+}
+.school-desk .school-choice {
+  min-height: 62px;
+}
+.school-desk aside .brand {
+  padding: 0;
+}
+.school-desk aside .rail-brand small {
+  margin-left: 49px;
+}
+.school-desk .top .page-finder {
+  border-color: var(--line);
+}
+.school-desk .top .quick {
+  white-space: nowrap;
+}
+.school-desk .daybook-sections {
+  margin-top: 18px;
+}
+.school-desk .pulse-summary h2,
+.school-desk .daybook-sections h2,
+.school-desk .pulse-periods h2,
+.school-desk article > .daybook-agenda h2,
+.school-desk .workspace-detail h2 {
+  margin-bottom: 14px;
+}
+@media (max-width: 949px) {
+  .shell.school-desk aside {
+    display: flex;
+  }
+  .school-desk .pagehead .school-choice {
+    min-height: 38px;
+  }
+  .school-desk nav.workspace-sections {
+    scrollbar-width: none;
+  }
+  .school-desk aside nav {
+    gap: 4px;
+  }
+  .school-desk aside nav button {
+    min-height: 52px;
+  }
+}
+
+.roll-footer.pending {
+  position: sticky;
+  bottom: 0;
+  box-shadow: 0 -5px 16px #192e2610;
+}
+.roll-grid {
+  scroll-margin-bottom: 150px;
+}
+.school-desk .roll-footer .primary:disabled {
+  color: var(--muted);
+  background: var(--soft);
+  border-color: var(--line);
+  opacity: 1;
+}
+.school-desk .search input {
+  font-weight: 500;
+}
+.school-desk .control select {
+  font-weight: 650;
+}
+.school-desk nav[aria-label="Workspace"] button.active {
+  background: transparent;
+}
+.school-desk .profile {
+  padding-bottom: 3px;
+}
+.school-desk nav.workspace-sections button.active {
+  background: var(--mint);
+}
+.school-desk .record small,
+.school-desk .person small {
+  font-weight: 550;
+}
+.school-desk .shell-nav {
+  min-width: 0;
+}
+@media (max-width: 949px) {
+  .roll-footer.pending {
+    bottom: calc(58px + max(5px, env(safe-area-inset-bottom)));
+  }
+  .school-desk .top button.page-finder {
+    justify-content: center;
+  }
+  .school-desk nav[aria-label="Workspace"] button.active {
+    background: var(--mint);
+  }
+}

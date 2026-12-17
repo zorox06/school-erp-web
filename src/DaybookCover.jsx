@@ -1,5 +1,4 @@
 import React from "react";
-import "./daybook.css";
 
 export function DaybookCover({ week, day, select }) {
   const index = (day.getDay() + 6) % 7;

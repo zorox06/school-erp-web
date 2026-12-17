@@ -78,6 +78,10 @@ const test = base.extend({
           "select erp_set_assignment($1,$2,$3,$4) value",
           ["p_school", "p_member", "p_target", "p_kind"],
         ],
+        erp_sync_attendance: [
+          "select erp_sync_attendance($1,$2::jsonb) value",
+          ["p_school", "p_changes"],
+        ],
         erp_roster: [
           "select erp_roster($1,$2,$3) value",
           ["p_school", "p_class", "p_after"],
@@ -163,7 +167,9 @@ const test = base.extend({
               user,
               query,
               keys.map((k) =>
-                k === "p_payload" ? JSON.stringify(body[k]) : (body[k] ?? null),
+                k === "p_payload" || k === "p_changes"
+                  ? JSON.stringify(body[k])
+                  : (body[k] ?? null),
               ),
             );
             await route.fulfill({
@@ -196,6 +202,20 @@ const test = base.extend({
             await route.fulfill({ json: await as(user, statement, args) });
           },
         );
+        await page.route("**/rest/v1/erp_attendance?*", async (route) => {
+          const p = new URL(route.request().url()).searchParams;
+          const students = p.get("student_id");
+          const rows = await as(
+            user,
+            "select coalesce(jsonb_agg(a),'[]'::jsonb) value from erp_attendance a where school_id=$1 and day=$2 and student_id=any($3::uuid[])",
+            [
+              p.get("school_id").slice(3),
+              p.get("day").slice(3),
+              students.slice(4, -1).split(","),
+            ],
+          );
+          await route.fulfill({ json: rows });
+        });
         await session(page, user);
       };
       await use({
@@ -623,4 +643,49 @@ test("review | a pending leave request stays reachable after 100 newer decisions
     await expect(records).toHaveCount(101);
   }
   expect(await records.filter({ hasText: "pending" }).count()).toBe(1);
+});
+test("register switches stage marks, survive refresh and sync only on save", async ({
+  page,
+  tenant,
+}) => {
+  const { connect, teacher, parent, school, as } = tenant;
+  await connect(page, teacher);
+  await button(page, "Classes").click();
+  await button(page, "Attendance").click();
+  const toggle = page.getByRole("switch", { name: "Present for Test student" });
+  const save = button(page, "Save attendance");
+  const status = page.getByLabel("Status for Test student");
+  await expect(status).toHaveValue("");
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await expect(page.getByLabel("Register date")).toBeDisabled();
+  await button(page, "Refresh").click();
+  await expect(button(page, "Refresh")).toBeEnabled();
+  await expect(toggle).toBeChecked();
+  const family = () =>
+    as(parent, "select erp_attendance_delta($1,null) value", [school]);
+  expect((await family()).records).toHaveLength(0);
+  await toggle.click();
+  await expect(status).toHaveValue("absent");
+  await page.getByLabel("Reason for Test student").selectOption("sick");
+  await button(page, "Discard").click();
+  await expect(status).toHaveValue("");
+  await button(page, "Mark remaining present").click();
+  await save.click();
+  await expect(page.getByText("Attendance saved.")).toBeVisible();
+  expect((await family()).records[0].status).toBe("present");
+  await expect(toggle).toBeEnabled();
+  await toggle.click();
+  await expect(status).toHaveValue("absent");
+  await save.click();
+  await expect(page.getByText("Attendance saved.")).toBeVisible();
+  expect((await family()).records[0].status).toBe("absent");
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(
+    page.getByRole("navigation", { name: "Workspace", exact: true }),
+  ).toBeVisible();
+  await expect(toggle).toBeVisible();
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
 });
