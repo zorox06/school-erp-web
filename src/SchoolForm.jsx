@@ -15,6 +15,7 @@ export function Form({
   button,
   after,
   disabled = false,
+  submitDisabled = false,
 }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -39,7 +40,9 @@ export function Form({
       {title && <h3>{title}</h3>}
       <fieldset disabled={busy || disabled}>
         {children}
-        <button className="primary">{busy ? "Saving…" : button}</button>
+        <button className="primary" disabled={submitDisabled}>
+          {busy ? "Saving…" : button}
+        </button>
       </fieldset>
       {error && <p role="alert">{error}</p>}
     </form>

@@ -29,10 +29,106 @@ export const db = createClient(url, key, {
 export async function rpc(name, params = {}, signal) {
   let query = db.rpc(name, params);
   if (signal) query = query.abortSignal(signal);
-  const { data, error } = await query;
-  if (error) throw error;
+  const { data, error, status } = await query;
+  if (error) throw requestError(error, status);
   return data;
 }
+
+// Older deployments may not yet have the operation-aware notice function.
+// Only fall back when PostgREST confirms it never ran the requested function.
+export async function publishNotice(op, args) {
+  if (op.uncertain)
+    throw Error(
+      "Check the noticeboard before publishing again. Delivery could not be confirmed.",
+    );
+  try {
+    return await rpc("erp_publish_notice", { ...args, p_operation: op.id });
+  } catch (error) {
+    if (error.code !== "PGRST202") throw error;
+    try {
+      return await rpc("erp_publish_notice", args);
+    } catch (legacyError) {
+      if (!legacyError.transient) throw legacyError;
+      op.uncertain = true;
+      throw Error(
+        "Check the noticeboard before publishing again. Delivery could not be confirmed.",
+      );
+    }
+  }
+}
+
+// The initial RPCs cap each collection at 100. Read additional data with the
+// signed-in user's existing row policies, advancing by a stable primary key.
+async function readPages(table, fields, scope, signal) {
+  const rows = [];
+  let after;
+  for (;;) {
+    let query = db
+      .from(table)
+      .select(fields)
+      .match(scope)
+      .order("id")
+      .limit(100);
+    if (after) query = query.gt("id", after);
+    if (signal) query = query.abortSignal(signal);
+    const { data, error, status } = await query;
+    if (error) throw requestError(error, status);
+    rows.push(...data);
+    if (data.length < 100) return rows;
+    after = data.at(-1).id;
+  }
+}
+
+function requestError(error, status) {
+  return Object.assign(error, {
+    transient:
+      error.code !== "42501" &&
+      (status === 0 || status === 408 || status === 429 || status >= 500),
+  });
+}
+
+async function completeLists(ctx, child, work, signal) {
+  let invoices = ctx.invoices || [];
+  let leaves = work.leaves || [];
+  const school_id = ctx.school_id;
+  if (child && invoices.length >= 100) {
+    const records = await readPages(
+      "school_content",
+      "id,title,status,description,date,category,data,created_at",
+      { school_id, kind: "invoice" },
+      signal,
+    );
+    invoices = records
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .map(({ data, ...record }) => ({ ...data, ...record }));
+  }
+  if (
+    leaves.length >= 100 &&
+    (child || ["teacher", "admin", "principal"].includes(ctx.role))
+  ) {
+    const records = await readPages(
+      "erp_leave_requests",
+      "*,student:erp_students(name)",
+      child ? { school_id, student_id: child } : { school_id },
+      signal,
+    );
+    leaves = records
+      .map(({ student, ...row }) => ({ ...row, student_name: student?.name }))
+      .sort(
+        (a, b) =>
+          Number(b.status === "pending") - Number(a.status === "pending") ||
+          b.created_at.localeCompare(a.created_at),
+      );
+  }
+  return {
+    leaves,
+    invoices: invoices.filter(
+      (i) =>
+        child && (i.student_id || i.child_id || i.data?.child_id) === child,
+    ),
+  };
+}
+
 export async function workspace(ctx, child, signal) {
   const params = { p_school: ctx.school_id, p_child: child };
   const [work, notices, summary] = await Promise.all([
@@ -53,10 +149,7 @@ export async function workspace(ctx, child, signal) {
     ...work,
     notices,
     summary,
-    invoices: (ctx.invoices || []).filter(
-      (i) =>
-        child && (i.student_id || i.child_id || i.data?.child_id) === child,
-    ),
+    ...(await completeLists(ctx, child, work, signal)),
   };
 }
 export async function attachment(school, id) {
@@ -99,7 +192,9 @@ export async function upload(school, kind, linked, file, id) {
 export function readable(error) {
   if (error?.code === "42501")
     return "Your account no longer has access to this record. Refresh your workspace.";
-  return error instanceof Error && error.message.startsWith("Choose a")
+  return error instanceof Error &&
+    (error.message.startsWith("Choose a") ||
+      error.message.startsWith("Check the noticeboard"))
     ? error.message
     : "The school service could not complete this request. Check your connection and try again.";
 }

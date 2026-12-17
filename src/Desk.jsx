@@ -261,10 +261,18 @@ function Board({
     })()
       .catch((e) => {
         if (!ctrl.signal.aborted) {
-          setWork(null);
-          setItem(null);
-          setEditor(null);
-          setError(readable(e));
+          if (e.transient) {
+            setError(
+              "Refresh interrupted. Your last view is still here. Please retry.",
+            );
+          } else {
+            setWork(null);
+            setItem(null);
+            setEditor(null);
+            setCover(null);
+            setNav(false);
+            setError(readable(e));
+          }
         }
       })
       .finally(() => {
@@ -351,7 +359,7 @@ function Board({
   };
   return (
     <div className="shell school-desk blueprint-shell">
-      {nav && (
+      {nav && work && (
         <Modal title="Quick actions" close={() => setNav(false)}>
           {shortcuts.map(([title, kind, destination]) => (
             <button
@@ -401,6 +409,7 @@ function Board({
           <button
             className="icon"
             aria-label="Quick actions"
+            disabled={!work}
             onClick={() => setNav(!nav)}
           >
             <Plus />
@@ -586,7 +595,10 @@ function Board({
                   {action && (
                     <button
                       className="primary"
-                      onClick={() => setEditor(action)}
+                      onClick={() => {
+                        setItem(null);
+                        setEditor(action);
+                      }}
                     >
                       <Plus size={16} />
                       {forms[action]}
@@ -646,9 +658,10 @@ function Board({
           />
         </Modal>
       )}
-      {editor && (
+      {editor && work && (
         <Modal title={forms[editor]} close={() => setEditor(null)}>
           <Editor
+            key={editor}
             kind={editor}
             ctx={ctx}
             item={item}
@@ -659,7 +672,7 @@ function Board({
           />
         </Modal>
       )}
-      {item && !editor && !split && (
+      {item && work && !editor && !split && (
         <Modal title={label(item)} close={() => setItem(null)}>
           <Detail
             {...{ ctx, page, item, work, staff, child }}

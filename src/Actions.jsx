@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { rpc, upload, attachment, readable } from "./backend";
+import { rpc, upload, attachment, readable, publishNotice } from "./backend";
 import { X, Download } from "lucide-react";
 export function Modal({ title, close, children }) {
   const ref = useRef(null);
@@ -39,11 +39,20 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
     token = useRef({}),
     [roster, setRoster] = useState([]),
     formRef = useRef(null),
-    [classId, setClassId] = useState(ctx.classes?.[0]?.id || "");
+    [classId, setClassId] = useState(
+      kind === "grade" ? item.class_id : ctx.classes?.[0]?.id || "",
+    ),
+    [recipient, setRecipient] = useState(""),
+    [gradeStudent, setGradeStudent] = useState(""),
+    [gradeBase, setGradeBase] = useState(null);
+  const contactKey = (c) => JSON.stringify([c.id, c.student_id]);
+  const selectedContact = work.contacts?.find(
+    (c) => contactKey(c) === recipient,
+  );
   const school = ctx.school_id,
     classes = (ctx.classes || []).map((c) => [c.id, c.title]),
-    contacts = (work.contacts || []).map((c, i) => [
-      String(i),
+    contacts = (work.contacts || []).map((c) => [
+      contactKey(c),
       (c.name || "School contact") + " · " + c.student_name,
     ]);
   useEffect(() => {
@@ -62,12 +71,29 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
         rows.push(...page);
         after = page.length === 100 ? page.at(-1).id : null;
       } while (after && !ctrl.signal.aborted);
+      if (kind === "grade" && !ctrl.signal.aborted) {
+        // Read the full assessment once. A dashboard refresh must never advance this draft's versions.
+        const baseline = new Map();
+        let cursor = null;
+        do {
+          const grades = await rpc(
+            "erp_grade_page",
+            { p_school: school, p_assessment: item.id, p_after: cursor },
+            ctrl.signal,
+          );
+          for (const grade of grades) baseline.set(grade.student_id, grade);
+          cursor = grades.length === 100 ? grades.at(-1).student_id : null;
+        } while (cursor && !ctrl.signal.aborted);
+        if (ctrl.signal.aborted) return;
+        setGradeBase(baseline);
+        setGradeStudent(rows[0]?.id || "");
+      }
       if (!ctrl.signal.aborted) setRoster(rows);
     })().catch((e) => {
       if (!ctrl.signal.aborted) setError(readable(e));
     });
     return () => ctrl.abort();
-  }, [classId, kind, school]);
+  }, [classId, kind, school, item?.id]);
   const title = fields("title", "Title"),
     body = fields("body", "Instructions", "textarea"),
     group = fields("class_id", "Class", "select", classes),
@@ -186,12 +212,14 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
         : []),
     ],
   };
-  useEffect(() => {
-    if (kind === "grade") setClassId(item.class_id);
-  }, [kind, item]);
+  const grade = gradeBase?.get(gradeStudent);
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
+    if (kind === "message" && !item && !selectedContact)
+      return setError("Choose a current recipient before sending.");
+    if (kind === "grade" && (!gradeBase || !gradeStudent))
+      return setError("Choose a student after the marks load.");
     setBusy(true);
     setError("");
     const f = new FormData(e.currentTarget),
@@ -201,7 +229,7 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
     delete p.confirm;
     if (!p.substitute_id) delete p.substitute_id;
     const fingerprint =
-      JSON.stringify(p) +
+      JSON.stringify([p, f.getAll("class_id")]) +
       [selected?.name, selected?.size, selected?.lastModified].join("-");
     if (token.current.fingerprint !== fingerprint)
       token.current = {
@@ -223,18 +251,15 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
       if (kind === "message") {
         if (item) p.conversation_id = item.id;
         else {
-          const contact = work.contacts[Number(p.contact)];
+          const contact = selectedContact;
           p.contact_id = contact.id;
           p.student_id = contact.student_id;
           delete p.contact;
         }
       }
       if (kind === "grade") {
-        const original = work.grades.find(
-          (g) => g.student_id === p.student_id && g.assessment_id === item.id,
-        );
         p.assessment_id = item.id;
-        p.expected_version = original?.version || 0;
+        p.expected_version = grade?.version ?? 0;
       }
       if (kind === "leave") p.student_id = child;
       if (kind === "leave_decision")
@@ -258,7 +283,7 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
         });
         if (rows[0]?.operation_id !== op.id) throw Error("conflict");
       } else if (kind === "notice")
-        await rpc("erp_publish_notice", {
+        await publishNotice(op, {
           p_school: school,
           p_title: p.title,
           p_body: p.body,
@@ -326,6 +351,15 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
             {type === "select" ? (
               <select
                 name={name}
+                value={
+                  name === "contact"
+                    ? selectedContact
+                      ? recipient
+                      : ""
+                    : name === "student_id" && kind === "grade"
+                      ? gradeStudent
+                      : undefined
+                }
                 multiple={
                   name === "class_id" &&
                   ["homework", "worksheet"].includes(kind)
@@ -339,8 +373,16 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
                 required={!label.includes("optional")}
                 onChange={(e) => {
                   if (name === "class_id") setClassId(e.target.value);
+                  if (name === "contact") setRecipient(e.target.value);
+                  if (name === "student_id" && kind === "grade")
+                    setGradeStudent(e.target.value);
                 }}
               >
+                {name === "contact" && (
+                  <option value="" disabled>
+                    Choose a recipient
+                  </option>
+                )}
                 {options.map(([id, t]) => (
                   <option value={id} key={id}>
                     {t}
@@ -356,6 +398,10 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
             ) : (
               <input
                 name={name}
+                key={name === "score" ? gradeStudent : name}
+                defaultValue={
+                  name === "score" ? (grade?.score ?? "") : undefined
+                }
                 type={type === "confirm" ? "checkbox" : type}
                 required={type !== "checkbox" && !label.includes("optional")}
                 accept={
@@ -378,12 +424,32 @@ export function Editor({ kind, ctx, child, item, work, done, cancel }) {
           </label>
         ))}
       </fieldset>
+      {kind === "message" &&
+        !item &&
+        !selectedContact &&
+        (recipient || !contacts.length) && (
+          <p role="alert">
+            {contacts.length
+              ? "The selected recipient is no longer available. Choose again."
+              : "No school contacts are linked yet."}
+          </p>
+        )}
+      {kind === "grade" && !gradeBase && !error && (
+        <p role="status">Loading marks…</p>
+      )}
       {error && <p role="alert">{error}</p>}
       <footer>
         <button type="button" disabled={busy} onClick={cancel}>
           Cancel
         </button>
-        <button className="primary" disabled={busy}>
+        <button
+          className="primary"
+          disabled={
+            busy ||
+            (kind === "grade" && !gradeStudent) ||
+            (kind === "message" && !item && !selectedContact)
+          }
+        >
           {busy ? "Saving…" : "Save"}
         </button>
       </footer>

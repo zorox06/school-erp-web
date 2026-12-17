@@ -74,6 +74,26 @@ const test = base.extend({
       );
       await sql.query("insert into erp_platform_owners values($1)", [owner]);
       const calls = {
+        erp_set_assignment: [
+          "select erp_set_assignment($1,$2,$3,$4) value",
+          ["p_school", "p_member", "p_target", "p_kind"],
+        ],
+        erp_roster: [
+          "select erp_roster($1,$2,$3) value",
+          ["p_school", "p_class", "p_after"],
+        ],
+        erp_grade_page: [
+          "select erp_grade_page($1,$2,$3) value",
+          ["p_school", "p_assessment", "p_after"],
+        ],
+        erp_attendance_delta: [
+          "select erp_attendance_delta($1,$2) value",
+          ["p_school", "p_cursor"],
+        ],
+        erp_publish_notice: [
+          "select erp_publish_notice($1,$2,$3,$4,$5) value",
+          ["p_school", "p_title", "p_body", "p_important", "p_operation"],
+        ],
         erp_audit_page: [
           "select erp_audit_page($1,$2,$3) value",
           ["p_school", "p_before", "p_limit"],
@@ -157,9 +177,29 @@ const test = base.extend({
             });
           }
         });
+        // Only the HTTP adapter is simulated. Exercise the same signed-in
+        // PostgreSQL roles and row policies as a PostgREST page.
+        await page.route(
+          /\/rest\/v1\/(school_content|erp_leave_requests)\?/,
+          async (route) => {
+            const url = new URL(route.request().url()),
+              p = url.searchParams;
+            const invoices = url.pathname.endsWith("school_content");
+            const statement = invoices
+              ? "select coalesce(jsonb_agg(t),'[]'::jsonb) value from (select * from school_content where school_id=$1 and id>$2 and kind='invoice' order by id limit 100) t"
+              : "select coalesce(jsonb_agg(t),'[]'::jsonb) value from (select l.*,jsonb_build_object('name',s.name) student from erp_leave_requests l join erp_students s on s.id=l.student_id where l.school_id=$1 and l.id>$2 and ($3::uuid is null or l.student_id=$3) order by l.id limit 100) t";
+            const args = [
+              p.get("school_id").slice(3),
+              p.get("id")?.slice(3) || id(0),
+            ];
+            if (!invoices) args.push(p.get("student_id")?.slice(3) || null);
+            await route.fulfill({ json: await as(user, statement, args) });
+          },
+        );
         await session(page, user);
       };
       await use({
+        sql,
         connect,
         owner,
         invited,
@@ -181,9 +221,9 @@ test("website and mobile calls read each other’s writes through the mobile mig
 }) => {
   const { connect, id, teacher, parent, child, school, as } = tenant;
   await connect(page, teacher);
-  await page.getByRole("button",{name:"Classes",exact:true}).click();
+  await page.getByRole("button", { name: "Classes", exact: true }).click();
   await page
-    .getByRole("navigation",{name:"Classes sections"})
+    .getByRole("navigation", { name: "Classes sections" })
     .getByRole("button", { name: "Homework", exact: true })
     .click();
   await page.getByRole("button", { name: "Publish homework" }).click();
@@ -276,7 +316,7 @@ test("owner registers a school, enrols a student and controls principal access",
     await member.getByLabel("Activation key").fill(key);
     await member.getByLabel("Your name").fill("Alex Principal");
     await member.getByRole("button", { name: "Activate access" }).click();
-    await member.getByRole("button", { name: "Campus",exact:true }).click();
+    await member.getByRole("button", { name: "Campus", exact: true }).click();
     await member.getByRole("button", { name: /Taylor/ }).click();
     await expect(member.getByRole("dialog")).toContainText("Fee statements");
     await expect(
@@ -302,14 +342,14 @@ test("owner registers a school, enrols a student and controls principal access",
       .click();
     await expect(page.getByText(/member@test.invalid.*Active/)).toBeVisible();
     await member.reload();
-    await expect(
-      member.getByRole("heading", { name: "Pulse" }),
-    ).toBeVisible();
+    await expect(member.getByRole("heading", { name: "Pulse" })).toBeVisible();
     const navigation = member.getByRole("navigation", { name: "Workspace" });
     await expect(
       navigation.getByRole("link", { name: "Platform admin" }),
     ).toHaveCount(0);
-    await navigation.getByRole("button", { name: "Pulse",exact:true }).click();
+    await navigation
+      .getByRole("button", { name: "Pulse", exact: true })
+      .click();
     await expect(
       member.getByRole("heading", { name: "Daily register" }),
     ).toBeVisible();
@@ -323,4 +363,264 @@ test("owner registers a school, enrols a student and controls principal access",
   } finally {
     await member.close();
   }
+});
+
+// Each test uses a fresh PGlite school. These assertions describe the intended behavior.
+const button = (page, name) => page.getByRole("button", { name, exact: true });
+async function nav(page, name) {
+  const group = {
+    Fees: "School",
+    Messages: "Inbox",
+    Assessments: "Marks",
+    Noticeboard: "Today",
+    Homework: "Classes",
+    "Leave requests": "Classes",
+  }[name];
+  await button(
+    page.getByRole("navigation", { name: "Workspace" }),
+    group,
+  ).click();
+  if (group !== "Inbox")
+    await button(
+      page.getByRole("navigation", { name: group + " sections" }),
+      name,
+    ).click();
+}
+async function refreshWhileEditing(page, tenant) {
+  await tenant.sql.query("insert into profiles values ($1, 'Refreshed')", [
+    tenant.teacher,
+  ]);
+  await page.clock.fastForward(61000);
+  await expect(page.locator('[title="Refreshed"]')).toHaveCount(1);
+}
+
+test("review | fee total includes unpaid invoices outside the first 100", async ({
+  page,
+  tenant,
+}) => {
+  const { sql, parent, school, child, connect } = tenant;
+  await sql.query(
+    `insert into school_content(school_id,kind,title,status,data,created_at)
+    select $1, 'invoice', 'Fee '||n, case when n=1 then 'open' else 'paid' end,
+      jsonb_build_object('student_id',$2::text,'currency','INR','amount','500'),
+      now() - (101-n)*interval '1 day' from generate_series(1,101) n`,
+    [school, child],
+  );
+  await connect(page, parent);
+  await nav(page, "Fees");
+  await expect(page.getByText(/Outstanding balance/)).toBeVisible();
+  expect(await page.getByText(/Outstanding balance/).innerText()).toContain(
+    "INR 500",
+  );
+});
+
+test("review | refresh keeps the intended recipient when contacts change order", async ({
+  page,
+  tenant,
+}) => {
+  const { teacher, parent, school, id, connect, sql, as } = tenant;
+  await sql.query(
+    "insert into school_memberships(school_id,user_id,role,active) values ($1,$2,'parent',true)",
+    [school, tenant.invited],
+  );
+  await sql.query(
+    "insert into erp_students(id,school_id,name) values ($1,$2,'Second pupil')",
+    [id(9), school],
+  );
+  await sql.query("insert into erp_class_students values ($1,$2,$3)", [
+    school,
+    id(5),
+    id(9),
+  ]);
+  await sql.query("insert into erp_guardians values ($1,$2,$3)", [
+    school,
+    id(9),
+    tenant.invited,
+  ]);
+  await sql.query("insert into profiles values ($1,'Amy'),($2,'Ben')", [
+    parent,
+    tenant.invited,
+  ]);
+  await page.clock.install();
+  await connect(page, teacher);
+  await nav(page, "Messages");
+  await button(page, "Send message").click();
+  const recipient = page.locator('select[name="contact"]');
+  await recipient.selectOption({ label: "Amy · Test student" });
+  const before = await recipient.locator("option").allTextContents();
+  await page.locator('textarea[name="body"]').fill("Test note for Amy");
+  // The SQL contact list has no ordering guarantee. Simulate the other valid order.
+  await page.route("**/rpc/erp_workspace", async (route) => {
+    const data = await as(teacher, "select erp_workspace($1) value", [school]);
+    data.contacts.sort(
+      (a, b) =>
+        before.findIndex((v) => v.startsWith(b.name)) -
+        before.findIndex((v) => v.startsWith(a.name)),
+    );
+    await route.fulfill({ json: data });
+  });
+  await refreshWhileEditing(page, tenant);
+  await button(page, "Save").click();
+  await expect(page.getByText("Saved to your school workspace.")).toBeVisible();
+  const actual = await sql.query("select family_id from erp_conversations");
+  expect(actual.rows.map((r) => r.family_id)).toEqual([parent]);
+});
+
+test("review | an open grade draft cannot overwrite a newer mark on refresh", async ({
+  page,
+  tenant,
+}) => {
+  const { teacher, school, child, id, connect, sql, as } = tenant;
+  const write = (kind, n, data) =>
+    as(teacher, "select erp_write($1,$2,$3,$4::jsonb) value", [
+      school,
+      kind,
+      id(n),
+      JSON.stringify(data),
+    ]);
+  await write("assessment", 21, {
+    class_id: id(5),
+    subject: "Math",
+    title: "Quiz",
+    max_score: 100,
+    exam_at: "2027-01-15T12:00:00Z",
+  });
+  const grade = { student_id: child, assessment_id: id(21) };
+  await write("grade", 22, { ...grade, expected_version: 0, score: 60 });
+  await page.clock.install();
+  await connect(page, teacher);
+  await nav(page, "Assessments");
+  await page.getByText("Quiz", { exact: true }).click();
+  await button(page, "Record mark").click();
+  await expect(page.locator('select[name="student_id"]')).toHaveValue(child);
+  await page.locator('[name="score"]').fill("75");
+  const mobile = await write("grade", 23, {
+    ...grade,
+    expected_version: 1,
+    score: 90,
+  });
+  expect(mobile.conflict).toBe(false);
+  await refreshWhileEditing(page, tenant);
+  const response = page.waitForResponse("**/rpc/erp_write");
+  await button(page, "Save").click();
+  await response;
+  const actual = await sql.query("select score::int, version from erp_grades");
+  expect(actual.rows).toEqual([{ score: 90, version: 2 }]);
+});
+
+test("review | retry after a lost notice response publishes only once", async ({
+  page,
+  tenant,
+}) => {
+  const { teacher, connect, sql } = tenant;
+  await connect(page, teacher);
+  await nav(page, "Noticeboard");
+  await button(page, "Publish notice").click();
+  await page.locator('input[name="title"]').fill("Library hours");
+  await page.locator('textarea[name="body"]').fill("Open from nine");
+  // Fail the HTTP response only after the first transaction has committed.
+  await page.route(
+    "**/rpc/erp_publish_notice",
+    async (route) => {
+      const payload = route.request().postDataJSON();
+      await tenant.as(
+        teacher,
+        "select erp_publish_notice($1,$2,$3,$4,$5) value",
+        [
+          payload.p_school,
+          payload.p_title,
+          payload.p_body,
+          payload.p_important,
+          payload.p_operation,
+        ],
+      );
+      await route.fulfill({ status: 504, json: { message: "Timeout" } });
+    },
+    { times: 1 },
+  );
+  await button(page, "Save").click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await button(page, "Save").click();
+  await expect(page.getByText("Saved to your school workspace.")).toBeVisible();
+  const rows = await sql.query(
+    "select count(*)::int as notices from erp_notices",
+  );
+  const alerts = await sql.query(
+    "select count(*)::int as alerts from erp_notification_outbox where category='notice'",
+  );
+  expect([rows.rows[0].notices, alerts.rows[0].alerts]).toEqual([1, 1]);
+});
+
+test("review | temporary background failure preserves unsaved homework", async ({
+  page,
+  tenant,
+}) => {
+  await page.clock.install();
+  await tenant.connect(page, tenant.teacher);
+  await nav(page, "Homework");
+  await button(page, "Publish homework").click();
+  const instructions = page.locator('textarea[name="body"]');
+  await instructions.fill("Read chapter seven");
+  await page.route(
+    "**/rpc/erp_notices",
+    (r) => r.fulfill({ status: 503, json: { message: "Unavailable" } }),
+    { times: 1 },
+  );
+  await page.clock.fastForward(61000);
+  await expect(page.locator('[role="alert"]')).toHaveCount(1);
+  expect(
+    await instructions.evaluateAll((nodes) => nodes.map((n) => n.value)),
+  ).toEqual(["Read chapter seven"]);
+});
+
+test("review | family linking cannot save an old student after a failed search", async ({
+  page,
+  tenant,
+}) => {
+  await tenant.sql.exec("delete from erp_guardians");
+  await tenant.connect(page, tenant.owner);
+  await button(page, "Schools").click();
+  await button(page, "Manage Testing School").click();
+  await button(page, "Link children").click();
+  const target = page.locator('select[name="target"]');
+  await expect(target).toContainText("Test student");
+  await page.route("**/rpc/erp_student_directory", (r) =>
+    r.fulfill({ status: 503, json: { message: "Unavailable" } }),
+  );
+  await page
+    .getByLabel("Find student by name or roll number")
+    .fill("Another pupil");
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  const save = button(page, "Save assignment");
+  if (await save.isEnabled()) {
+    const response = page.waitForResponse("**/rpc/erp_set_assignment");
+    await save.click();
+    expect((await response).ok()).toBe(true);
+  }
+  const result = await tenant.sql.query("select student_id from erp_guardians");
+  expect(result.rows).toEqual([]);
+});
+
+test("review | a pending leave request stays reachable after 100 newer decisions", async ({
+  page,
+  tenant,
+}) => {
+  const { sql, school, parent, child, connect, teacher } = tenant;
+  await sql.query(
+    `insert into erp_leave_requests(id,school_id,student_id,author_id,starts_on,ends_on,reason,status,created_at)
+     select gen_random_uuid(),$1,$2,$3,current_date,current_date,'Request '||n,
+     case when n=1 then 'pending' else 'approved' end,now()-(101-n)*interval '1 minute'
+     from generate_series(1,101) n`,
+    [school, child, parent],
+  );
+  await connect(page, teacher);
+  await nav(page, "Leave requests");
+  const records = page.getByRole("button", { name: /Test student/ });
+  await expect(records.first()).toBeVisible();
+  const more = button(page, "Load more");
+  if (await more.isVisible()) {
+    await more.click();
+    await expect(records).toHaveCount(101);
+  }
+  expect(await records.filter({ hasText: "pending" }).count()).toBe(1);
 });

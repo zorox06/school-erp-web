@@ -7,6 +7,8 @@ function Assignment({ ctx, member, data, done }) {
   const teacher = member.role === "teacher";
   const [search, setSearch] = useState(""),
     [students, setStudents] = useState([]),
+    [target, setTarget] = useState(""),
+    [resolved, setResolved] = useState(null),
     [error, setError] = useState("");
   useEffect(() => {
     if (teacher) return;
@@ -19,7 +21,11 @@ function Assignment({ ctx, member, data, done }) {
           abort.signal,
         )
           .then((r) => {
-            if (!abort.signal.aborted) setStudents(r);
+            if (!abort.signal.aborted) {
+              setStudents(r);
+              setResolved(search);
+              setError("");
+            }
           })
           .catch((e) => {
             if (!abort.signal.aborted) setError(readable(e));
@@ -33,32 +39,54 @@ function Assignment({ ctx, member, data, done }) {
   }, [ctx.school_id, search, teacher]);
   const links = teacher ? data.teachers : data.guardians;
   const options = teacher ? ctx.classes : students;
+  const validTarget =
+    options.some((x) => x.id === target) &&
+    (teacher || (resolved === search && !error));
   return (
     <>
       <h3>{member.name || member.email}</h3>
       {!teacher && (
         <label>
           Find student by name or roll number
-          <input value={search} onChange={(e) => setSearch(e.target.value)} />
+          <input
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setStudents([]);
+              setTarget("");
+              setResolved(null);
+              setError("");
+            }}
+          />
         </label>
       )}
       {error && <p role="alert">{error}</p>}
       <Form
         button="Save assignment"
-        disabled={!options.length}
-        action={(f) =>
-          rpc("erp_set_assignment", {
+        submitDisabled={!validTarget}
+        action={(f) => {
+          if (!validTarget || f.target !== target)
+            throw Error("Choose a current assignment.");
+          return rpc("erp_set_assignment", {
             p_school: ctx.school_id,
             p_member: member.id,
             p_target: f.target,
             p_kind: f.kind,
-          })
-        }
+          });
+        }}
         after={done}
       >
         <label>
           {teacher ? "Class" : "Student"}
-          <select name="target" required>
+          <select
+            name="target"
+            required
+            value={validTarget ? target : ""}
+            onChange={(e) => setTarget(e.target.value)}
+          >
+            <option value="" disabled>
+              {teacher ? "Choose a class" : "Choose a student"}
+            </option>
             {options.map((x) => {
               const link = links.find(
                 (l) =>
